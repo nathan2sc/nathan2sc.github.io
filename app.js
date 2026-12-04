@@ -2879,7 +2879,8 @@
 
   // ── 탭 전환 ─────────────────────────────────────────────
   function initTabs() {
-    const tabs = Array.from(document.querySelectorAll(".tab-btn"));
+    // hidden 이 붙은 탭(예: 2026-12-04 숨긴 뉴스 탭)은 전환·주소(#news)·화살표 이동 대상에서 뺀다.
+    const tabs = Array.from(document.querySelectorAll(".tab-btn")).filter((t) => !t.hidden);
     if (!tabs.length) return;
     const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
 

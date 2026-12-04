@@ -132,6 +132,9 @@
       console.info("datacards.json 없음 — 데이터 안내 카드 생략");
       return;
     }
+    // hidden 카드(화면에서 숨긴 탭의 항목)는 대시보드·안내 페이지 어디에도 그리지 않는다.
+    data.cards = (data.cards || []).filter((c) => !c.hidden);
+    data.sources = (data.sources || []).filter((s) => !s.hidden);
     const byId = {};
     (data.sources || []).forEach((s) => { byId[s.id] = s; });
     const guide = document.getElementById("guide-root");

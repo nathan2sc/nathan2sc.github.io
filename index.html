@@ -86,7 +86,8 @@
       <button type="button" class="tab-btn" role="tab" id="tab-premium" aria-controls="panel-premium" aria-selected="false" tabindex="-1">김치프리미엄</button>
       <button type="button" class="tab-btn" role="tab" id="tab-flow" aria-controls="panel-flow" aria-selected="false" tabindex="-1">원화 거래대금</button>
       <button type="button" class="tab-btn" role="tab" id="tab-attest" aria-controls="panel-attest" aria-selected="false" tabindex="-1">어테스테이션</button>
-      <button type="button" class="tab-btn" role="tab" id="tab-news" aria-controls="panel-news" aria-selected="false" tabindex="-1">뉴스 24시간</button>
+      <!-- 2026-12-04 네이선 요청으로 뉴스 탭을 화면에서 숨김(수집은 계속). 다시 보이려면 아래 hidden 을 지운다. -->
+      <button type="button" class="tab-btn" role="tab" id="tab-news" aria-controls="panel-news" aria-selected="false" tabindex="-1" hidden>뉴스 24시간</button>
       <button type="button" class="tab-btn" role="tab" id="tab-method" aria-controls="panel-method" aria-selected="false" tabindex="-1">방법론</button>
     </div>
   </div>
@@ -856,12 +857,12 @@
         <li><strong>상환 대응력</strong>(어테스테이션 탭): 보고서의 준비자산을 현금화 속도로 나눕니다 — 즉시(현금·요구불예금·익일물 리포·정부 MMF), 수일 내(단기국채·기간물 리포·정기예금), 불확실(금·비트코인·주식·담보대출·기타). 분모는 보고서상 발행량이고, 급매 할인율은 적용하지 않았습니다.</li>
         <li><strong>디페그 사건</strong>(<code>etl/depeg_events.py</code>): 발행잔액 $1억 이상·이자부 아님·시장 가격 기준 종목이 주의선(±25bp)을 넘은 첫 회차부터 돌아온 첫 회차까지를 한 사건으로 묶어 최대 편차·지속시간을 남깁니다. 이미 열린 사건은 발행잔액 $5천만 이상이면 계속 봅니다(이탈한 채 상환으로 $1억 아래로 줄거나 한 가격 출처가 잠시 비어도 끊지 않음, 2026-10-28). 48시간 넘게 관측이 끊기면 닫습니다(마지막 발행잔액이 $1억 미만이면 ‘규모 축소’, 아니면 ‘관측 중단’). 과거 기록은 저장소의 회차별 스냅숏을 지금 규칙으로 재생해 만들었습니다(가격 0·페그 1.5배 넘는 값은 자료 오류로 제외).</li>
         <li><strong>데이터 경보 알림</strong>(<code>.github/scripts/notify_alerts.py</code>): 매 수집 회차 직전 커밋 값과 비교해 새로 생긴 경보(시스템 등급 상승, 시장 영향 종목 경보, 큰 디페그 사건 시작, 원천 이상, 새 원화·엔화 페그 종목, 총액 대조 차이, 김치프리미엄·어테스테이션 등급 상승)만 텔레그램으로 보냅니다.</li>
-        <li><strong>이번 주 요약</strong>(<code>etl/weekly_summary.py</code>): 데이터 파일만으로 최근 7일 변화를 계산해 뉴스 탭 맨 위에 두고, 보고서에 붙일 마크다운 문단을 복사할 수 있게 했습니다.</li>
+        <li><strong>이번 주 요약</strong>(<code>etl/weekly_summary.py</code>): 데이터 파일만으로 최근 7일 변화를 계산해 뉴스 탭 맨 위에 두고, 보고서에 붙일 마크다운 문단을 복사할 수 있게 했습니다(2026-12-04부터 뉴스 탭을 숨겨 화면에는 보이지 않음, 계산은 계속).</li>
         <li><strong>과거 시점 보기</strong>: 주소 끝에 <code>?at=2026-10-01</code> 처럼 날짜를 붙이거나 아래 ‘데이터’ 칸에서 날짜를 고르면, 그날(KST) 마지막 수집 커밋의 데이터 파일로 화면 전체를 다시 그립니다(GitHub 공개 API·원본 파일 사용, 실시간 갱신 꺼짐).</li>
         <li>집중도 지수는 발행잔액 기준이며, 결제량이나 실사용자 수 기준과는 다른 그림을 줄 수 있습니다.</li>
         <li><strong>감시목록</strong>(<code>etl/watchlist.json</code>): 원화·엔화 스테이블코인처럼 규모는 작아도 국내 논의에 직접 걸리는 종목은 발행잔액 하한과 무관하게 따로 표시합니다. 표시 규칙일 뿐이라 총 발행잔액·HHI(발행사 쏠림 지수)는 원래대로 전 종목 기준이고, 하한 미만 종목은 경보 건수·합성 위험점수에 넣지 않습니다.</li>
         <li><strong>감시목록 발행잔액 대조</strong>(<code>etl/onchain_supply.py</code>): 발행사가 공식 컨트랙트 주소를 밝힌 종목(현재 JPYC — Ethereum·Polygon·Avalanche·Kaia 같은 주소)은 매 회차 체인마다 그 컨트랙트의 totalSupply(발행된 토큰 수)를 공개 노드에서 직접 읽습니다. 발행사가 발행해 두고 아직 내보내지 않은 물량·상환받아 소각 전인 물량이 있는 보관 지갑(JPYC 는 Etherscan 라벨 ‘JPYC Issue’·‘JPYC Redeem’) 잔액을 빼서 유통량으로 봅니다. 모든 체인을 읽으면 그 합계를 발행잔액으로 쓰고 원 데이터(DefiLlama) 값은 참고로 남기며, 한 체인이라도 못 읽으면 원 데이터 기준으로 두고 대조 결과만 적습니다. 증감률은 공식값 이력(하루 한 점)으로만 계산합니다. 설정하지 않은 다른 발행사 지갑이 있으면 유통량이 실제보다 크게 잡힐 수 있습니다.</li>
-        <li><strong>뉴스 24시간</strong>: Google 뉴스 검색(스테이블코인·원화 스테이블코인·stablecoin)과 한국은행·Fed·ECB·BIS·FSB·SEC·ESMA·CoinDesk·The Block 의 공개 RSS 에서 최근 24시간 항목의 제목·출처·시각·링크만 모읍니다(<code>etl/news_feeds.json</code>). 당국·매체 전체 피드는 키워드로 거르며, 금융위원회 RSS 는 수집 서버(해외)에서 응답하지 않아 빠져 있습니다.</li>
+        <li><strong>뉴스 24시간</strong>: Google 뉴스 검색(스테이블코인·원화 스테이블코인·stablecoin)과 한국은행·Fed·ECB·BIS·FSB·SEC·ESMA·CoinDesk·The Block 의 공개 RSS 에서 최근 24시간 항목의 제목·출처·시각·링크만 모읍니다(<code>etl/news_feeds.json</code>). 당국·매체 전체 피드는 키워드로 거르며, 금융위원회 RSS 는 수집 서버(해외)에서 응답하지 않아 빠져 있습니다. 2026-12-04부터 뉴스 탭(이번 주 요약·오늘의 뉴스 요약·24시간 목록)은 화면에서 숨겼고, 수집은 계속합니다.</li>
         <li><strong>국경 간 코너 자금흐름(이더리움·XRP) 중단</strong>: 국내·해외 거래소의 공개 이름표 지갑 사이 이체를 세던 지표는 내렸습니다. 이더리움은 이름표 지갑이 실제 입출금 지갑이 아니어서 0건만 잡혔고(2026-10-07), XRP는 거래소 지갑 거래가 너무 많아 조회 한도 안에서 몇 시간치만 잡혔으며 스테이블코인이 아닌 XRP 이체였습니다(2026-10-08). 국내외 자금 이동 압력은 원화 거래대금과 김치프리미엄 탭으로 봅니다.</li>
         <li><strong>시장 영향 종목</strong>: 시스템 등급의 ‘경보’와 합성 위험점수의 페그·상환 요소는 전체 발행잔액의 1% 이상인 종목만으로 판단합니다(<code>etl/thresholds.json</code> 의 <code>systemic</code>). 규모는 시장가가 아니라 액면가로, 지금과 30일 전 발행량 중 큰 값으로 잽니다 — 붕괴 중인 큰 종목이 가격·발행량이 줄었다는 이유로 판단 대상에서 빠지지 않게 하려는 것입니다. 발행잔액이 수천만 달러인 종목 하나의 이탈이 시장 전체를 ‘경보’로 만들지 않게 하려는 것입니다. 작은 종목의 경보는 종목 경보로 그대로 보이고 시스템 등급은 ‘주의’로 올라갑니다. 1%는 EU MiCA의 ‘중요 토큰’ 규모 기준(50억 유로)이나 미국 GENIUS Act의 주(州) 감독 선택 상한(발행잔액 $100억 미만)보다 훨씬 낮게 잡은 값이며, 2022년 UST·2023년 USDC 같은 과거 시스템 사건은 모두 이 기준을 크게 넘습니다.</li>
         <li><strong>이자부 상품 제외</strong>: 이자가 토큰 가격에 쌓이도록 설계된 상품(USYC·USDY·reUSD 등)은 $1에서 멀어지는 것이 정상이라 페그 편차를 재지 않습니다. DefiLlama 응답의 이자부 표시를 먼저 쓰고, 표시가 없는 종목은 발행사 문서로 확인해 <code>etl/yield_bearing.json</code> 에 종목 ID와 함께 적습니다(같은 심볼의 다른 종목은 그대로 잽니다).</li>
