@@ -346,9 +346,9 @@
     // listings.json 을 그대로 읽으므로 상장·폐지가 바로 반영된다(거래지원 목록을 읽은 뒤 다시 그린다).
     const usd = d.assets.filter((a) => a.peg_currency === "USD" && !isYieldBearing(a));
     const top = usd.slice(0, 16);
-    const krExtra = usd.slice(16).filter((a) => { const k = krOf(a.symbol); return !!(k && k.krw_count > 0); });
+    const krExtra = usd.slice(16).filter((a) => { const k = krOf(krKey(a)); return !!(k && k.krw_count > 0); });
     const rows = top.concat(krExtra);
-    const krSet = new Set(krExtra.map((a) => a.symbol));
+    const krSet = new Set(krExtra.map((a) => a.id));
     GAUGE_ROWS = rows;
     const pos = (bp) => 50 + (clamp(bp, -SCALE_BP, SCALE_BP) / SCALE_BP) * 50;
 
@@ -369,7 +369,7 @@
       return `<li class="grow grow-asset">
         <span class="gsym-cell">${icons ? iconCell(a) : ""}<button type="button" class="gsym sym-btn"
           data-i="${i}" aria-expanded="false"
-          aria-label="${esc(a.symbol)} 발행사 개요 열기">${esc(a.symbol)}</button>${krSet.has(a.symbol)
+          aria-label="${esc(a.symbol)} 발행사 개요 열기">${esc(a.symbol)}</button>${krSet.has(a.id)
             ? `<span class="gkr" title="발행잔액 상위 16종 밖이지만 국내 원화마켓에 상장돼 있어 함께 표시(BTC·USDT 마켓만 있는 종목은 제외)">국내</span>` : ""}</span>
         <span class="gstrip" role="img" aria-label="${a.symbol} 페그 편차 ${has ? signed(a.dev_bp, 1) + "bp" : "측정 불가"}">
           <i class="gband"></i>${ticks}<i class="gdatum"></i>
@@ -562,7 +562,7 @@
         <td><span class="tsym-cell">${icons ? iconCell(a) : ""}<button type="button" class="tsym sym-btn"
             data-i="${i}" aria-expanded="false"
             aria-label="${esc(a.symbol)} 발행사 개요 열기">${esc(a.symbol)}</button><span class="tname">${esc(a.name || a.label || "")}</span></span></td>
-        <td class="td-ex">${krLogos(a.symbol)}</td>
+        <td class="td-ex">${krLogos(krKey(a))}</td>
         <td>${ok ? esc(a.mechanism_ko) : "—"}</td>
         <td>${esc(a.peg_currency)}</td>
         <td class="num" title="${ok ? esc(localAmt(a.circulating, a.peg_currency)
@@ -646,7 +646,7 @@
       : "");
     setOpt("ap-chain", isW ? chainMix(a) : "");
     {
-      const kr = krText(a.symbol);
+      const kr = krText(krKey(a));
       $("#ap-kr").textContent = kr || "—";
       $("#ap-kr").hidden = $("#ap-kr-k").hidden = !kr;
     }
@@ -1406,7 +1406,7 @@
   const sortVal = (a, c) => {
     const v = a[c.key];
     if (c.type === "grade") return GRADE_RANK[v] ?? -1;
-    if (c.type === "kr") return krCount(a.symbol);
+    if (c.type === "kr") return krCount(krKey(a));
     if (c.type === "abs") return v == null ? null : Math.abs(v);
     if (c.type === "num") return v == null || !isFinite(v) ? null : v;
     return v == null ? null : String(v);
@@ -1468,7 +1468,7 @@
   const PAGE = 25;
   const matchRow = (a) => {
     if (TBL.f === "alert" && !(a.grade === "watch" || a.grade === "breach")) return false;
-    if (TBL.f === "kr" && !(krCount(a.symbol) > 0)) return false;
+    if (TBL.f === "kr" && !(krCount(krKey(a)) > 0)) return false;
     if (TBL.f !== "all" && TBL.f !== "alert" && TBL.f !== "kr" && a.mechanism !== TBL.f) return false;
     if (TBL.q) {
       const q = TBL.q.toLowerCase();
@@ -1521,7 +1521,7 @@
       <td><span class="tsym-cell">${icons ? iconCell(a) : ""}<button type="button" class="tsym sym-btn"
           data-i="${i}" aria-expanded="false"
           aria-label="${esc(a.symbol)} 발행사 개요 열기">${esc(a.symbol)}</button><span class="tname" title="${esc(a.name || "")}">${esc(a.name || "")}</span></span></td>
-      <td class="td-ex">${krLogos(a.symbol)}</td>
+      <td class="td-ex">${krLogos(krKey(a))}</td>
       <td>${a.mechanism_ko}</td>
       <td>${a.peg_currency}</td>
       <td class="num">$${usd(a.mcap_usd)}${wonSub(a.mcap_usd)}</td>
@@ -2961,7 +2961,10 @@
   // 거래소 티커와 DefiLlama 심볼을 대문자로 맞춰 대조한다.
   let LISTINGS = null;
   const EX_NAME = {};
-  const krOf = (sym) => (LISTINGS && LISTINGS.assets && LISTINGS.assets[String(sym || "").toUpperCase()]) || null;
+  // 종목 행 → 거래지원 목록 키. 수집기가 준 kr_key 를 쓴다 — 기호가 같은 다른 종목(예: Tempo 체인 ARQ USDs ≠
+  // Sky USDS)은 null 이라 국내 표시를 물려받지 않는다(2026-12-04). kr_key 가 없는 옛 파일·감시목록 행은 기호.
+  const krKey = (a) => (a && Object.prototype.hasOwnProperty.call(a, "kr_key") ? a.kr_key : a && a.symbol);
+  const krOf = (sym) => (sym && LISTINGS && LISTINGS.assets && LISTINGS.assets[String(sym).toUpperCase()]) || null;
   const krCount = (sym) => (LISTINGS ? (krOf(sym) ? krOf(sym).count : 0) : null);
   const mkTxt = (m) => m.join("·");
   function krText(sym) {
@@ -3090,7 +3093,7 @@
     }).join("");
 
     const tracked = (snap.assets || []).length;
-    const listedMain = (snap.assets || []).filter((a) => krOf(a.symbol));
+    const listedMain = (snap.assets || []).filter((a) => krOf(krKey(a)));
     const shareSum = listedMain.reduce((acc, a) => acc + (a.share || 0), 0);
     const all5 = syms.filter((x) => L.assets[x].count === exs.length && exs.length > 1);
     setLead("kr", syms.length
