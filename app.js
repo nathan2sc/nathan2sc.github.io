@@ -166,11 +166,21 @@
     const sysShare = (m.thresholds || {}).systemic_share_pct;
     const sysBreach = t.systemic_breach_count;
     const smallBreach = sysBreach != null ? t.breach_count - sysBreach : 0;
+    // 시장 영향 종목은 '액면 × max(현재, 30일 전 수량)'으로 정한다. 대량 상환 중인 종목은 지금 비중이
+    // 기준 아래여도 포함되므로, 그런 종목은 지금 비중과 판정 기준 비중을 함께 밝힌다.
+    const sysAlerts = (d.alerts || []).filter((a) => a.grade === "breach" && a.systemic);
+    const shareNow = (a) => (t.circulating_usd ? a.mcap_usd / t.circulating_usd * 100 : null);
+    const sysNames = sysAlerts.map((a) => a.label || a.symbol);
+    const sysBelow = sysAlerts.filter((a) => sysShare != null && shareNow(a) != null && shareNow(a) < sysShare
+      && a.systemic_basis_share != null);
     const notes = {
       breach: sysBreach == null
         ? `${t.breach_count}개 종목이 경보 구간에 있습니다.`
         : sysBreach
-          ? `시장 비중 ${sysShare}% 이상 종목 ${sysBreach}개가 경보 구간에 있습니다.`
+          ? (sysNames.length === sysBreach
+            ? `시장 영향 종목 ${sysBreach}개(${sysNames.join(", ")})가 경보 구간에 있습니다.`
+              + sysBelow.map((a) => ` ${a.label || a.symbol}의 지금 비중은 ${shareNow(a).toFixed(2)}%지만 30일 전 규모 기준 ${a.systemic_basis_share.toFixed(2)}%라 포함합니다.`).join("")
+            : `시장 비중 ${sysShare}% 이상 종목 ${sysBreach}개가 경보 구간에 있습니다.`)
           : "합성 위험점수가 경보선을 넘었습니다.",
       watch: smallBreach > 0
         ? `경보 ${smallBreach}종은 시장 비중 ${sysShare}% 미만이라 개별 종목 문제로 보고, 시스템은 주의로 둡니다.`
@@ -235,12 +245,20 @@
       const why = a.grade_peg === "breach"
         ? `페그 ${signed(a.dev_bp, 1)}bp 이탈`
         : a.grade_redemption === "breach" ? `30일 발행잔액 ${signed(a.chg_30d, 1, "%")}` : "경보 구간";
-      // 시장 비중이 기준 미만이면 '개별 종목'으로 밝힌다(시스템 등급에는 주의로만 반영).
+      // 시장 영향 종목이 아니면 '개별 종목'으로 밝힌다(시스템 등급에는 주의로만 반영).
+      // 판정은 ETL 이 남긴 systemic(액면 × max(현재, 30일 전 수량))을 따른다. 옛 스냅숏만 지금 비중으로 대신한다.
       const sh = t.circulating_usd ? a.mcap_usd / t.circulating_usd * 100 : null;
-      const small = sysThr != null && sh != null && sh < sysThr;
+      const shTxt = sh == null ? "" : sh < 0.01 ? "0.01% 미만" : sh.toFixed(2) + "%";
+      const sysA = a.systemic != null ? a.systemic : !(sysThr != null && sh != null && sh < sysThr);
+      let tag = "";
+      if (!sysA) tag = ` · 비중 ${shTxt}, 개별 종목`;
+      else if (a.systemic != null) {
+        const below = sysThr != null && sh != null && sh < sysThr && a.systemic_basis_share != null;
+        tag = below ? ` · 비중 ${shTxt}(30일 전 규모 ${a.systemic_basis_share.toFixed(2)}%), 시장 영향 종목` : " · 시장 영향 종목";
+      }
       sig.push({ sev: "breach", tab: "peg", target: "gauge", label: a.label || a.symbol,
         html: `${bold(a.label || a.symbol)} ${esc(why)} <span class="sig-dim">· 발행잔액 $${esc(usd(a.mcap_usd))}`
-          + (small ? ` · 비중 ${sh < 0.01 ? "0.01% 미만" : sh.toFixed(2) + "%"}, 개별 종목` : "") + "</span>" });
+          + tag + "</span>" });
     });
     // 원천 값이 멈춘 종목 — 등급에서 무엇을 뺐는지 밝힌다.
     const stl = d.source_staleness || {};
@@ -1591,8 +1609,13 @@
       lines.push(a.price == null && a.circulating
         ? `· CoinGecko 가격($${(a.mcap_usd / a.circulating).toPrecision(4)})은 ${Math.round(a.price_stale_h).toLocaleString("en-US")}시간 전 마지막 시세라 페그 편차에 쓰지 않음(거래가 끊겼을 수 있음 — 발행잔액 금액만 이 값으로 계상)`
         : `· CoinGecko 가격은 ${Math.round(a.price_stale_h).toLocaleString("en-US")}시간 전 마지막 시세라 교차 확인에 쓰지 않음`);
-    if (a.grade === "breach" && t.systemic_share_pct != null && a.share < t.systemic_share_pct)
-      lines.push(`· 시장 비중 ${a.share.toFixed(2)}%로 ${t.systemic_share_pct}% 미만 — 시스템 등급에는 ‘주의’로만 반영`);
+    if (a.grade === "breach" && t.systemic_share_pct != null) {
+      const sysA = a.systemic != null ? a.systemic : a.share >= t.systemic_share_pct;
+      if (!sysA)
+        lines.push(`· 시장 비중 ${a.share.toFixed(2)}%로 ${t.systemic_share_pct}% 미만 — 시스템 등급에는 ‘주의’로만 반영`);
+      else if (a.share < t.systemic_share_pct && a.systemic_basis_share != null)
+        lines.push(`· 지금 비중 ${a.share.toFixed(2)}%지만 30일 전 규모 기준 ${a.systemic_basis_share.toFixed(2)}%로 시장 영향 종목 — 시스템 ‘경보’에 반영`);
+    }
     return lines.join("\n");
   }
 
@@ -1606,7 +1629,7 @@
       ["알고리즘형 비중", `${t.algo_share_watch}% 초과 시 주의`],
       ["관측 하한", `발행잔액 $${usdR(t.min_mcap_usd)} 이상`],
       ...(t.systemic_share_pct != null ? [["시장 영향 종목",
-        `전체 발행잔액의 ${t.systemic_share_pct}% 이상 — 시스템 ‘경보’와 합성점수 페그·상환 요소는 이 종목들로만 판단(작은 종목 경보는 시스템 ‘주의’)`]] : []),
+        `전체 발행잔액의 ${t.systemic_share_pct}% 이상(액면가 기준, 지금과 30일 전 발행량 중 큰 값) — 시스템 ‘경보’와 합성점수 페그·상환 요소는 이 종목들로만 판단(작은 종목 경보는 시스템 ‘주의’)`]] : []),
     ];
     $("#thr-list").innerHTML = items
       .map(([k, v]) => `<li><span class="thr-k">${k}</span> — <span class="thr-v">${v}</span></li>`).join("");
