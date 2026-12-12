@@ -2558,10 +2558,28 @@
     return `다음 보고서 예상 ${e.next_due_date} = 기준일 + 공표 주기 ${e.cadence_days || 30}일 + ${lag}. `
       + `예상일보다 1주 늦으면 주의(${e.watch_days}일째), 한 달 늦으면 경보(${e.breach_days}일째)`;
   }
+  // 발행사 공시 페이지 확인 결과(2026-12-12): newer = 새 보고서가 이미 공표됐는데 표의 수치는 아직 옛 보고서
+  function attPub(e) { return e.publication || null; }
+  function attPending(e) { return !!(e.reflect_pending || (attPub(e) && attPub(e).status === "newer")); }
+  function attPubSub(e) {
+    const p = attPub(e);
+    if (!attPending(e)) return "";
+    const per = (p && p.latest_period || "").slice(0, 7);
+    const label = `${per ? esc(per.replace("-", ".")) + "분 " : "새 "}보고서 공표됨 · 반영 대기`;
+    return `<span class="att-sub att-pub">${p && p.latest_url ? `<a href="${esc(p.latest_url)}" rel="noopener" title="발행사 공시 페이지에서 찾은 최신 보고서">${label}</a>` : label}</span>`;
+  }
+  // 늦은 종목인데 발행사 페이지를 확인하지 못했으면(감시 설정 없음·확인 실패) 그 사실을 함께 적는다.
+  function attUnchecked(e) { const p = attPub(e); return !p || p.status === "unknown"; }
   function attDueSub(e) {
+    if (attPending(e)) return attPubSub(e);
     if (!e.next_due_date) return "";
     const od = e.overdue_days;
-    return `<span class="att-sub">${od > 0 ? `예상일 ${od}일 지남` : `다음 ${esc(e.next_due_date.slice(5).replace("-", "/"))} 예상`}</span>`;
+    return `<span class="att-sub">${od > 0 ? `예상일 ${od}일 지남${attUnchecked(e) ? " · 공표 여부 미확인" : ""}` : `다음 ${esc(e.next_due_date.slice(5).replace("-", "/"))} 예상`}</span>`;
+  }
+  // 경과일 칸의 색: 새 보고서가 공표돼 반영만 남은 종목은 발행사 지연이 아니므로 중립
+  function attDaysTone(e) {
+    if (attPending(e)) return "unknown";
+    return e.days_since >= e.breach_days ? "breach" : e.days_since >= e.watch_days ? "watch" : "sound";
   }
   // 드리프트: 같은 출처(원천의 보고서 기준일 값 → 현재)로 잰 값이 있으면 그것, 없으면 보고서 발행량 대비(옛 데이터 포함)
   function attDrift(e) {
@@ -2600,15 +2618,16 @@
       const ratio = e.reserves_total != null && e.reported_circulating ? e.reserves_total / e.reported_circulating * 100 : null;
       const dg = attDrift(e);
       const gapBig = e.basis_gap_pct != null && Math.abs(e.basis_gap_pct) >= ((a.meta.thresholds && a.meta.thresholds.basis_gap_watch_pct) || 5);
-      const why = e.days_since >= e.breach_days ? "경과일 경보" : e.days_since >= e.watch_days ? "경과일 주의"
+      const why = attPending(e) ? (e.grade !== "sound" ? "드리프트·집계 차이(새 보고서 반영 대기)" : "")
+        : e.days_since >= e.breach_days ? "경과일 경보" : e.days_since >= e.watch_days ? "경과일 주의"
         : dg != null && Math.abs(dg) >= 3 ? "드리프트" : gapBig ? "집계 범위 차이" : e.grade !== "sound" ? "드리프트" : "";
       const cur = e.reserves_currency === "EUR" ? "€" : "$";
       return `<tr>
       <td><a class="tsym att-link" href="${esc(e.source_url)}" rel="noopener" title="원문 보고서 열기">${esc(e.symbol)}</a><span class="tname">${esc(e.issuer)}</span>${e.note ? `<span class="att-sub att-note">${esc(e.note)}</span>` : ""}</td>
       <td class="att-firm"${e.attestor_note ? ` title="${esc(e.attestor_note)}"` : ""}><span>${esc(e.attestor || "—")}</span>${e.report_type ? `<span class="att-sub">${esc(e.report_type)}</span>` : ""}</td>
       <td>${esc(e.as_of_date)}${e.cadence ? `<span class="att-sub">${esc(e.cadence)} 공표</span>` : ""}</td>
-      <td class="num t-${e.days_since >= e.breach_days ? "breach" : e.days_since >= e.watch_days ? "watch" : "sound"}"
-        title="${esc(attDueTip(e))}">${e.days_since}일${attDueSub(e)}</td>
+      <td class="num t-${attDaysTone(e)}"
+        title="${esc(attPending(e) ? "발행사 공시 페이지에 기준일이 더 새로운 보고서가 올라와 있습니다. 표의 수치는 아직 " + e.as_of_date + " 보고서 기준입니다(수치는 사람이 옮겨 적음). " + attDueTip(e) : attDueTip(e))}">${e.days_since}일${attDueSub(e)}</td>
       <td class="num" title="${esc(num(e.reported_circulating) + (e.verify ? " — " + e.verify : ""))}">${cmp(e.reported_circulating)}${e.verified ? "" : (e.reported_circulating == null ? "" : "*")}${wonSub(toUsd(e.reported_circulating, e))}</td>
       <td class="num" title="${esc(num(e.current_circulating))} (DefiLlama)">${cmp(e.current_circulating)}${wonSub(toUsd(e.current_circulating, e))}</td>
       <td class="num t-${dg == null ? "unknown" : Math.abs(dg) >= 8 ? "breach" : Math.abs(dg) >= 3 ? "watch" : "sound"}" title="${esc(attDriftTip(e))}">${dg != null ? signed(dg, 1, "%") : "—"}${attGapSub(e)}</td>
@@ -2633,19 +2652,21 @@
     }
 
     const fresh = a.entries.filter((e) => e.days_since < e.watch_days).length;
-    const stale = a.entries.filter((e) => e.days_since >= e.watch_days);
+    const pending = a.entries.filter(attPending);
+    const stale = a.entries.filter((e) => e.days_since >= e.watch_days && !attPending(e));
     const big = a.entries.filter((e) => attDrift(e) != null && Math.abs(attDrift(e)) >= 8);
     const gapped = a.entries.filter((e) => e.basis_gap_pct != null && Math.abs(e.basis_gap_pct) >= ((a.meta.thresholds && a.meta.thresholds.basis_gap_watch_pct) || 5));
     setLead("attest",
       (fresh === a.entries.length
         ? `준비금 보고서를 확인한 ${bold(a.entries.length + "종")} 모두 공표 주기 안의 최신 보고서입니다`
         : `준비금 보고서를 확인한 ${bold(a.entries.length + "종")} 가운데 ${bold(fresh + "종")}이 공표 주기 안의 최신 보고서입니다`)
-      + (stale.length ? `, ${stale.map((e) => bold(e.symbol)).join("·")}는 다음 보고서가 발행사의 평소 공표 일정보다 늦어지고 있습니다` : "")
+      + (pending.length ? `, ${pending.map((e) => bold(e.symbol)).join("·")}는 발행사가 새 보고서를 이미 공표해 표에 옮겨 적기만 남았습니다` : "")
+      + (stale.length ? `, ${stale.map((e) => bold(e.symbol) + (attUnchecked(e) ? "(공표 여부 미확인)" : "")).join("·")}는 다음 보고서가 발행사의 평소 공표 일정보다 늦어지고 있습니다` : "")
       + (big.length ? `. 보고 이후 발행량이 8% 이상 달라진 종목은 ${big.map((e) => bold(e.symbol) + `(${signed(attDrift(e), 1, "%")})`).join("·")}입니다` : "")
       + (gapped.length ? `. ${gapped.map((e) => bold(e.symbol) + `(집계 차이 ${signed(e.basis_gap_pct, 1, "%")})`).join("·")}는 보고서 기준일에 이미 원천(DefiLlama) 발행량이 보고서와 달라, 드리프트를 원천의 기준일 값과 비교해 냈습니다.` : "."));
-    putSignals("attest", a.entries.filter((e) => e.days_since >= e.watch_days).map((e) => ({
+    putSignals("attest", a.entries.filter((e) => e.days_since >= e.watch_days && !attPending(e)).map((e) => ({
       sev: e.days_since >= e.breach_days ? "breach" : "watch", tab: "attest", label: "어테스테이션",
-      html: `${bold(e.symbol)} 준비금 보고서 ${e.overdue_days != null ? `예상일보다 ${bold(e.overdue_days + "일")} 늦음` : bold(e.days_since + "일") + " 경과"} <span class="sig-dim">· ${esc(e.cadence || "월간")} 공표 · 기준일 ${esc(e.as_of_date)}${e.next_due_date ? " · 다음 보고서 예상 " + esc(e.next_due_date) : ""}</span>`,
+      html: `${bold(e.symbol)} 준비금 보고서 ${e.overdue_days != null ? `예상일보다 ${bold(e.overdue_days + "일")} 늦음` : bold(e.days_since + "일") + " 경과"}${attUnchecked(e) ? " (공표 여부 미확인)" : ""} <span class="sig-dim">· ${esc(e.cadence || "월간")} 공표 · 기준일 ${esc(e.as_of_date)}${e.next_due_date ? " · 다음 보고서 예상 " + esc(e.next_due_date) : ""}</span>`,
     })));
   }
 
