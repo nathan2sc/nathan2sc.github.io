@@ -113,7 +113,7 @@
     ul.innerHTML = all.slice(0, 5).map((g) => `<li class="sig sig--${g.sev}">
       <span class="sig-sev"><i aria-hidden="true"></i>${SEV_KO[g.sev]}</span>
       <span class="sig-txt">${g.html}</span>
-      ${g.tab ? `<a class="sig-go" href="#${g.tab}" data-tab="${g.tab}"${g.target ? ` data-target="${g.target}"` : ""}${g.filter ? ` data-filter="${g.filter}"` : ""}>보기<span class="sr"> — ${esc(g.label || "")}</span></a>` : ""}
+      ${g.tab ? `<a class="sig-go" href="#${g.tab}" data-tab="${g.tab}"${g.target ? ` data-target="${g.target}"` : ""}${g.filter ? ` data-filter="${g.filter}"` : ""}${g.row ? ` data-row="${esc(g.row)}"` : ""}>보기<span class="sr"> — ${esc(g.label || "")}</span></a>` : ""}
     </li>`).join("");
     row.hidden = false;
   }
@@ -256,7 +256,10 @@
         const below = sysThr != null && sh != null && sh < sysThr && a.systemic_basis_share != null;
         tag = below ? ` · 비중 ${shTxt}(30일 전 규모 ${a.systemic_basis_share.toFixed(2)}%), 시장 영향 종목` : " · 시장 영향 종목";
       }
-      sig.push({ sev: "breach", tab: "peg", target: "gauge", label: a.label || a.symbol,
+      // "보기"는 그 종목의 표 행으로 보낸다. 상환 경보 종목이나 계기판(상위 16종·국내 상장)에
+      // 없는 종목도 표에는 모두 있다. id 가 없는 옛 스냅숏만 계기판으로 보낸다.
+      const go = a.id != null ? { tab: "issuance", target: "h-table", row: String(a.id) } : { tab: "peg", target: "gauge" };
+      sig.push({ sev: "breach", ...go, label: a.label || a.symbol,
         html: `${bold(a.label || a.symbol)} ${esc(why)} <span class="sig-dim">· 발행잔액 $${esc(usd(a.mcap_usd))}`
           + tag + "</span>" });
     });
@@ -1505,15 +1508,50 @@
       clearTimeout(t);
       t = setTimeout(() => { TBL.q = q.value.trim(); TBL.all = false; paintTable(); }, 120);
     });
-    document.querySelectorAll(".tbl-tools .chip").forEach((c) => {
+    // data-f 가 있는 칩만 표 거르기다. 같은 .tbl-tools 모양을 쓰는 다른 탭의 칩(사건 포함, 보고용 복사)은
+    // 표를 건드리지 않아야 한다.
+    document.querySelectorAll(".tbl-tools .chip[data-f]").forEach((c) => {
       c.addEventListener("click", () => {
         TBL.f = c.dataset.f; TBL.all = false;
-        document.querySelectorAll(".tbl-tools .chip").forEach((x) =>
+        document.querySelectorAll(".tbl-tools .chip[data-f]").forEach((x) =>
           x.setAttribute("aria-pressed", String(x === c)));
         paintTable();
       });
     });
     $("#tbl-more").addEventListener("click", () => { TBL.all = !TBL.all; paintTable(); });
+  }
+
+  // 좁은 화면 요약 — 표를 옆으로 밀지 않아도 등급·발행잔액·30일 증감이 종목 칸 안에 보이게 한다.
+  // 넓은 화면에서는 CSS 로 숨긴다(같은 값이 오른쪽 열에 있으므로 화면 낭독기에도 숨김).
+  function mobSummary(a) {
+    const g = GRADE_KO[a.grade] || "";
+    return `<span class="tmob" aria-hidden="true"><span class="pill is-${a.grade} t-${a.grade}">${g}</span>`
+      + `<span>$${usd(a.mcap_usd)}</span><span class="t-${a.grade_redemption}">30일 ${chgTxt(a.chg_30d)}</span></span>`;
+  }
+
+  // 주요 신호의 "보기"에서 부른다. 거르기·검색·"더 보기"에 가려진 종목이면 풀고 그 행으로 내려가 잠깐 표시한다.
+  function jumpToRow(id) {
+    if (!SORT.src.some((a) => String(a.id) === id)) return false;
+    let idx = sortedRows().filter(matchRow).findIndex((a) => String(a.id) === id);
+    if (idx < 0) {
+      TBL.q = ""; TBL.f = "all";
+      const q = $("#tbl-q"); if (q) q.value = "";
+      document.querySelectorAll(".tbl-tools .chip[data-f]").forEach((x) =>
+        x.setAttribute("aria-pressed", String(x.dataset.f === "all")));
+      idx = sortedRows().filter(matchRow).findIndex((a) => String(a.id) === id);
+    }
+    if (idx >= PAGE) TBL.all = true;
+    paintTable();
+    const tr = document.querySelector(`#tbl tbody tr[data-id="${typeof CSS !== "undefined" && CSS.escape ? CSS.escape(id) : id}"]`);
+    if (!tr) return false;
+    requestAnimationFrame(() => {
+      tr.scrollIntoView({ block: "center" });
+      tr.classList.remove("row-flash");
+      void tr.offsetWidth; // 같은 행을 다시 눌러도 표시가 다시 돌게
+      tr.classList.add("row-flash");
+      setTimeout(() => tr.classList.remove("row-flash"), 2600);
+    });
+    return true;
   }
 
   function paintTable() {
@@ -1535,10 +1573,10 @@
       $("#tbl tbody").innerHTML = `<tr class="empty-row"><td colspan="10">조건에 맞는 종목이 없습니다.</td></tr>`;
       return;
     }
-    $("#tbl tbody").innerHTML = rows.map((a, i) => `<tr>
+    $("#tbl tbody").innerHTML = rows.map((a, i) => `<tr data-id="${esc(String(a.id))}">
       <td><span class="tsym-cell">${icons ? iconCell(a) : ""}<button type="button" class="tsym sym-btn"
           data-i="${i}" aria-expanded="false"
-          aria-label="${esc(a.symbol)} 발행사 개요 열기">${esc(a.symbol)}</button><span class="tname" title="${esc(a.name || "")}">${esc(a.name || "")}</span></span></td>
+          aria-label="${esc(a.symbol)} 발행사 개요 열기">${esc(a.symbol)}</button><span class="tname" title="${esc(a.name || "")}">${esc(a.name || "")}</span></span>${mobSummary(a)}</td>
       <td class="td-ex">${krLogos(krKey(a))}</td>
       <td>${a.mechanism_ko}</td>
       <td>${a.peg_currency}</td>
@@ -2656,14 +2694,15 @@
     const stale = a.entries.filter((e) => e.days_since >= e.watch_days && !attPending(e));
     const big = a.entries.filter((e) => attDrift(e) != null && Math.abs(attDrift(e)) >= 8);
     const gapped = a.entries.filter((e) => e.basis_gap_pct != null && Math.abs(e.basis_gap_pct) >= ((a.meta.thresholds && a.meta.thresholds.basis_gap_watch_pct) || 5));
-    setLead("attest",
-      (fresh === a.entries.length
-        ? `준비금 보고서를 확인한 ${bold(a.entries.length + "종")} 모두 공표 주기 안의 최신 보고서입니다`
-        : `준비금 보고서를 확인한 ${bold(a.entries.length + "종")} 가운데 ${bold(fresh + "종")}이 공표 주기 안의 최신 보고서입니다`)
-      + (pending.length ? `, ${pending.map((e) => bold(e.symbol)).join("·")}는 발행사가 새 보고서를 이미 공표해 표에 옮겨 적기만 남았습니다` : "")
-      + (stale.length ? `, ${stale.map((e) => bold(e.symbol) + (attUnchecked(e) ? "(공표 여부 미확인)" : "")).join("·")}는 다음 보고서가 발행사의 평소 공표 일정보다 늦어지고 있습니다` : "")
-      + (big.length ? `. 보고 이후 발행량이 8% 이상 달라진 종목은 ${big.map((e) => bold(e.symbol) + `(${signed(attDrift(e), 1, "%")})`).join("·")}입니다` : "")
-      + (gapped.length ? `. ${gapped.map((e) => bold(e.symbol) + `(집계 차이 ${signed(e.basis_gap_pct, 1, "%")})`).join("·")}는 보고서 기준일에 이미 원천(DefiLlama) 발행량이 보고서와 달라, 드리프트를 원천의 기준일 값과 비교해 냈습니다.` : "."));
+    // 한 문장에 쉼표로 이어 붙이면 읽기 어려워 사실 하나에 한 문장씩 쓴다.
+    const said = [fresh === a.entries.length
+      ? `준비금 보고서를 확인한 ${bold(a.entries.length + "종")} 모두 공표 주기 안의 최신 보고서입니다.`
+      : `준비금 보고서를 확인한 ${bold(a.entries.length + "종")} 가운데 ${bold(fresh + "종")}이 공표 주기 안의 최신 보고서입니다.`];
+    if (pending.length) said.push(`${pending.map((e) => bold(e.symbol)).join("·")}는 발행사가 새 보고서를 이미 공표해 표에 옮겨 적기만 남았습니다.`);
+    if (stale.length) said.push(`${stale.map((e) => bold(e.symbol) + (attUnchecked(e) ? "(공표 여부 미확인)" : "")).join("·")}는 다음 보고서가 발행사의 평소 공표 일정보다 늦어지고 있습니다.`);
+    if (big.length) said.push(`보고 이후 발행량이 8% 이상 달라진 종목은 ${big.map((e) => bold(e.symbol) + `(${signed(attDrift(e), 1, "%")})`).join("·")}입니다.`);
+    if (gapped.length) said.push(`${gapped.map((e) => bold(e.symbol) + `(집계 차이 ${signed(e.basis_gap_pct, 1, "%")})`).join("·")}는 보고서 기준일에 이미 원천(DefiLlama) 발행량이 보고서와 달라, 드리프트를 원천의 기준일 값과 비교해 냈습니다.`);
+    setLead("attest", said.join(" "));
     putSignals("attest", a.entries.filter((e) => e.days_since >= e.watch_days && !attPending(e)).map((e) => ({
       sev: e.days_since >= e.breach_days ? "breach" : "watch", tab: "attest", label: "어테스테이션",
       html: `${bold(e.symbol)} 준비금 보고서 ${e.overdue_days != null ? `예상일보다 ${bold(e.overdue_days + "일")} 늦음` : bold(e.days_since + "일") + " 경과"}${attUnchecked(e) ? " (공표 여부 미확인)" : ""} <span class="sig-dim">· ${esc(e.cadence || "월간")} 공표 · 기준일 ${esc(e.as_of_date)}${e.next_due_date ? " · 다음 보고서 예상 " + esc(e.next_due_date) : ""}</span>`,
@@ -3274,6 +3313,7 @@
         const chip = document.querySelector(`.tbl-tools .chip[data-f="${a.dataset.filter}"]`);
         if (chip) chip.click();
       }
+      if (a.dataset.row && jumpToRow(a.dataset.row)) return;
       const target = a.dataset.target && document.getElementById(a.dataset.target);
       if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     });

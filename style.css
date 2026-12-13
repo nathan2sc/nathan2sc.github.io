@@ -1407,3 +1407,27 @@ html[data-theme="dark"] .src-card a{color:#8fb8dd}
 .kvw-lead b{color:var(--ink)}
 .kvw-tbl{width:100%;margin-top:.6rem;font-size:.84rem}
 .kvw-tbl{min-width:0}
+
+/* ── 2026-12-13 UI 정리 ───────────────────────────────── */
+/* 주요 신호 "보기"로 내려온 표 행을 잠깐 표시 */
+#tbl tbody tr.row-flash td{background:color-mix(in srgb, var(--watch) 18%, var(--card))}
+@media (prefers-reduced-motion:no-preference){
+  #tbl tbody tr td{transition:background-color .6s ease}
+}
+/* 좁은 화면 요약(등급·발행잔액·30일): 넓은 화면에서는 오른쪽 열에 같은 값이 있으므로 숨긴다 */
+.tmob{display:none}
+@media (max-width:760px){
+  #tbl .tmob{
+    display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-top:.25rem;
+    font-family:var(--mono);font-size:.7rem;color:var(--mid);white-space:nowrap;
+  }
+  #tbl .tmob .pill{font-size:.66rem;padding:0 .4rem;line-height:1.6}
+  #tbl td:first-child{min-width:9.5rem}
+}
+/* 어테스테이션 표: 작은 글씨 설명이 칸을 넓혀 오른쪽 등급 칸이 화면 밖으로 밀리지 않게 줄바꿈 */
+#attest-tbl td:first-child{max-width:15rem}
+#attest-tbl td .att-sub{white-space:normal;max-width:12rem;margin-left:auto}
+#attest-tbl td:first-child .att-sub,#attest-tbl td.att-firm .att-sub{margin-left:0}
+#attest-tbl td.num .att-sub{text-align:right}
+/* 데이터 카드 꼬리표: 긴 공표 주기 설명이 카드 밖으로 넘치지 않게 */
+.dc-tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
