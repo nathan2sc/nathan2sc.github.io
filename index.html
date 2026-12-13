@@ -695,6 +695,32 @@
   </div>
 </div>
 
+<section class="wrap block" id="wl-sec" aria-labelledby="h-wl" hidden>
+  <div class="block-head">
+    <h2 id="h-wl">거래소 입출금·출금 수수료</h2>
+    <p class="lead-stat" id="lead-wl" hidden></p>
+    <p>국내 거래소에서 스테이블코인을 지금 넣고 뺄 수 있는지, 뺄 때 수수료와 최소 출금량이 얼마인지입니다. 거래소 공개 자료를 수집할 때마다 직전 값과 비교해 언제부터 막혔는지 남깁니다. 막힌 사실만 적고, 사유나 적법성은 판단하지 않습니다(사유는 거래소 공지로 확인).</p>
+  </div>
+  <div class="panel wl-halts" id="wl-halts-wrap">
+    <h3>지금 막힌 곳 <span class="unit" id="wl-halts-n"></span></h3>
+    <ul class="wl-halts-list" id="wl-halts"></ul>
+  </div>
+  <div class="tablewrap wl-wrap">
+    <table class="wl-table" id="wl-table">
+      <caption class="sr">거래소별 스테이블코인 입출금 상태와 출금 수수료</caption>
+      <thead id="wl-head"></thead>
+      <tbody id="wl-body"></tbody>
+    </table>
+  </div>
+  <p class="foot wl-legend"><i class="wl-d is-open">입</i> 입금 가능 · <i class="wl-d is-closed">출</i> 막힘 · <i class="wl-d is-part">출</i> 일부 네트워크만 막힘 · <i class="wl-d is-unk">입</i> 알 수 없음.
+    칸 아래 숫자는 출금 수수료(코인 단위)와 원화 환산, 최소 출금량입니다. 네트워크가 여럿이면 출금이 열린 네트워크 중 가장 싼 곳을 적고, 칸에 커서를 올리면(터치 기기는 탭하면) 네트워크별 값이 나옵니다.</p>
+  <div class="panel kr-events wl-events" id="wl-events-wrap" hidden>
+    <h3>최근 변화</h3>
+    <ul class="kr-events-list" id="wl-events"></ul>
+  </div>
+  <p class="foot" id="wl-basis"></p>
+</section>
+
 </div>
 
 <div class="tabpanel" id="panel-attest" role="tabpanel" aria-labelledby="tab-attest" tabindex="0" hidden>

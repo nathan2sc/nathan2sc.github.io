@@ -3145,6 +3145,135 @@
     if (t && t.classList && t.classList.contains("ex-img")) t.remove();
   }, true);
 
+  // ── 국내 거래소 입출금·출금 수수료 ────────────────────────
+  // data/wallet.json(etl/fetch_wallet.py). 코인원·빗썸·디지털엑스 공개 API, 업비트·고팍스는 미수집.
+  // 막힌 사실과 처음 확인한 시각만 적는다(사유·적법성 판단 없음). 처음 한 달은 상단 신호를 띄우지 않는다.
+  const WL_SIDE = { deposit: "입금", withdraw: "출금" };
+  // 'MM-DD HH:mm'(한국시간)
+  const wlTime = (iso) => {
+    const d = new Date(iso);
+    return isNaN(d) ? "—" : d.toLocaleString("sv-SE", { timeZone: "Asia/Seoul", hour12: false }).slice(5, 16);
+  };
+  const wlNum = (n) => (n == null ? "—" : n >= 100 ? Math.round(n).toLocaleString("ko-KR")
+    : String(+n.toFixed(n >= 1 ? 2 : 4)));
+  const wlHours = (h) => (h == null ? "" : h < 1 ? "1시간 안" : h < 48 ? `${Math.round(h)}시간` : `${Math.round(h / 24)}일`);
+  function wlSince(iso, basis, now) {
+    if (!iso) return "";
+    if (basis === "first_seen") return `첫 수집(${wlTime(iso)}) 때 이미 막혀 있음 · 시작 시각 모름`;
+    const h = (new Date(now) - new Date(iso)) / 3600000;
+    return `${wlTime(iso)}부터${isFinite(h) && h >= 1 ? ` · ${wlHours(h)}째` : ""}`;
+  }
+  function wlDot(side, st, part) {
+    const cls = st === "closed" ? "is-closed" : part ? "is-part" : st === "open" ? "is-open" : "is-unk";
+    const ko = st === "closed" ? "막힘" : part ? "일부 네트워크 막힘" : st === "open" ? "가능" : "알 수 없음";
+    return `<i class="wl-d ${cls}" aria-label="${WL_SIDE[side]} ${ko}">${side === "deposit" ? "입" : "출"}</i>`;
+  }
+  function renderWallet(W) {
+    const sec = $("#wl-sec");
+    if (!sec || !W || !W.assets) return;
+    const meta = W.meta || {};
+    const exs = meta.exchanges || [];
+    const exName = (id) => (exs.find((e) => e.id === id) || {}).name || EX_NAME[id] || id;
+    const now = meta.generated_at;
+    const syms = Object.keys(W.assets);
+    const listed = (sym, id) => !!(LISTINGS && LISTINGS.assets && LISTINGS.assets[sym]
+      && LISTINGS.assets[sym].exchanges[id]);
+    const visible = syms;
+    if (!visible.length) return;
+
+    // 지금 막힌 곳
+    const halts = W.halts || [];
+    $("#wl-halts-n").textContent = halts.length ? `${halts.length}건` : "없음";
+    $("#wl-halts").innerHTML = halts.length ? halts.map((h) => `<li class="wl-h">
+        <span class="wl-h-k">${WL_SIDE[h.side]} 막힘</span>
+        <span class="wl-h-t"><b>${esc(exName(h.exchange))} ${esc(h.symbol)}</b>${h.net ? ` <span class="wl-net">${esc(h.net)} 네트워크</span>` : ""}</span>
+        <span class="wl-h-d">${esc(wlSince(h.since, h.since_basis, now))}</span></li>`).join("")
+      : `<li class="wl-h wl-h--none">수집한 거래소에서 지금 막힌 입출금은 없습니다.</li>`;
+
+    // 표: 행 = 종목, 열 = 거래소(국내 5곳 순서 고정)
+    $("#wl-head").innerHTML = `<tr><th scope="col">종목</th>${exs.map((e) => {
+      const sub = e.status === "not_collected" ? "미수집" : e.status === "fail" ? "이번 수집 실패" : e.has_fee ? "상태·수수료" : "상태만";
+      const halt = e.service_halt ? ` · 거래 중단(${esc(String(e.service_halt.since || "").slice(5, 10))}~)` : "";
+      const tip = e.status === "not_collected" ? e.note : e.status === "fail" ? `이번 회차 실패(${e.error || ""}) — 직전 값 ${e.fetched_at ? fmtTime(e.fetched_at) : ""}`
+        : e.has_fee ? "입출금 상태와 출금 수수료·최소 출금량을 공개합니다." : "입출금 상태만 공개합니다(수수료는 공개 API 에 없음).";
+      return `<th scope="col" class="wl-th${e.status !== "ok" ? " is-off" : ""}"><span class="wl-th-in" data-tip="${esc(tip)}" tabindex="0">${
+        EX[e.id] ? exBadge(EX[e.id], null) : ""}<span><b>${esc(e.name)}</b><small>${esc(sub)}${halt}</small></span></span></th>`;
+    }).join("")}</tr>`;
+
+    $("#wl-body").innerHTML = visible.map((sym) => {
+      const by = W.assets[sym] || {};
+      const cells = exs.map((e) => {
+        const r = by[e.id];
+        if (!r) {
+          if (e.status === "not_collected" && listed(sym, e.id)) return `<td class="wl-c wl-c--na"><span class="wl-na">미수집</span></td>`;
+          return `<td class="wl-c wl-c--none" aria-label="거래지원 없음 또는 자료 없음"><span class="wl-none">·</span></td>`;
+        }
+        const nets = r.networks || [];
+        const part = (side) => r[side] === "open" && nets.some((n) => n[side] === "closed");
+        const netTxt = nets.map((n) => `${n.net}: 입금 ${n.deposit === "open" ? "가능" : n.deposit === "closed" ? "막힘" : "?"}, 출금 ${
+          n.withdraw === "open" ? "가능" : n.withdraw === "closed" ? "막힘" : "?"}${n.fee != null ? `, 수수료 ${wlNum(n.fee)}` : ""}${n.min != null ? `, 최소 ${wlNum(n.min)}` : ""}`).join("\n");
+        const sinceTxt = ["deposit", "withdraw"].filter((s) => r[s] === "closed")
+          .map((s) => `${WL_SIDE[s]} 막힘: ${wlSince(r[`${s}_since`], r[`${s}_since_basis`], now)}`).join("\n");
+        const tip = `${e.name} ${sym}`
+          + ["deposit", "withdraw"].map((s) => `${s === "deposit" ? "\n" : " · "}${WL_SIDE[s]} ${r[s] === "open" ? (part(s) ? "가능(일부 네트워크 막힘)" : "가능")
+            : r[s] === "closed" ? "막힘" : `알 수 없음(${(r.raw && r.raw[s]) || "값 없음"})`}`).join("")
+          + (sinceTxt ? `\n${sinceTxt}` : "")
+          + (r.fee != null ? `\n출금 수수료 ${wlNum(r.fee)} ${sym}${r.fee_net ? `(${r.fee_net})` : ""}${r.fee_krw != null ? ` ≈ ${r.fee_krw.toLocaleString("ko-KR")}원` : ""}` : "\n출금 수수료: 공개 자료 없음")
+          + (r.min != null ? ` · 최소 출금 ${wlNum(r.min)}` : "")
+          + (netTxt ? `\n네트워크별\n${netTxt}` : "")
+          + (r.stale ? `\n이번 회차 수집 실패 — 직전 값` : "");
+        const fee = r.fee != null ? `<span class="wl-fee"><b>${esc(wlNum(r.fee))}</b>${r.fee_net && nets.length > 1 ? `<small>${esc(r.fee_net)}</small>` : ""}${
+          r.fee_krw != null ? ` <span class="wl-krw">≈${esc(r.fee_krw.toLocaleString("ko-KR"))}원</span>` : ""}</span>${
+          r.min != null ? `<span class="wl-min">최소 ${esc(wlNum(r.min))}</span>` : ""}` : "";
+        const bad = r.deposit === "closed" || r.withdraw === "closed";
+        return `<td class="wl-c${bad ? " is-bad" : ""}${r.stale ? " is-stale" : ""}"><span class="wl-cell" tabindex="0" data-tip="${esc(tip)}">
+          <span class="wl-st">${wlDot("deposit", r.deposit, part("deposit"))}${wlDot("withdraw", r.withdraw, part("withdraw"))}</span>${fee}</span></td>`;
+      }).join("");
+      return `<tr><th scope="row" class="tsym">${esc(sym)}</th>${cells}</tr>`;
+    }).join("");
+
+    // 최근 변화(수집이 확인한 시각 기준)
+    const ev = (W.events || []).slice(0, 12);
+    $("#wl-events-wrap").hidden = !ev.length;
+    $("#wl-events").innerHTML = ev.map((x) => `<li class="kr-ev wl-ev--${x.to}">
+      <span class="kr-ev-d">${esc(wlTime(x.t))}</span>
+      <span class="kr-ev-k">${x.to === "closed" ? "막힘" : "풀림"}</span>
+      <span>${esc(exName(x.exchange))} ${esc(x.symbol)}${x.net ? ` ${esc(x.net)} 네트워크` : ""} ${WL_SIDE[x.side]}${
+        x.to === "open" && x.closed_hours != null ? ` <span class="sig-dim">(${x.closed_since_basis === "first_seen" ? "최소 " : ""}${esc(wlHours(x.closed_hours))} 만)</span>` : ""}</span></li>`).join("");
+
+    // 핵심 문장: 막힌 곳 수, USDT·USDC 출금, 수집한 곳 중 USDT 출금 수수료 최저
+    const coinHalts = halts.filter((h) => !h.net);
+    const major = coinHalts.filter((h) => h.symbol === "USDT" || h.symbol === "USDC");
+    const usdtFees = Object.entries(W.assets.USDT || {}).filter(([, r]) => r.fee != null && r.withdraw === "open")
+      .sort((a, b) => (a[1].fee_krw ?? a[1].fee) - (b[1].fee_krw ?? b[1].fee));
+    const lo = usdtFees[0], hi = usdtFees[usdtFees.length - 1];
+    const netOnly = halts.length - coinHalts.length;
+    const nOk = exs.filter((e) => e.status === "ok").length;
+    setLead("wl",
+      (coinHalts.length
+        ? `수집한 ${bold(nOk + "곳")}에서 지금 입금이나 출금이 막힌 곳은 ${bold(coinHalts.length + "건")}입니다.`
+          + (netOnly ? ` 일부 네트워크만 막힌 곳도 ${netOnly}건 있습니다.` : "")
+        : netOnly ? `수집한 ${bold(nOk + "곳")}에서 종목 전체가 막힌 곳은 없고, 일부 네트워크만 막힌 곳이 ${bold(netOnly + "건")}입니다.`
+          : `수집한 ${bold(nOk + "곳")}에서 지금 막힌 입출금은 없습니다.`)
+      + (major.length ? ` USDT·USDC 가운데 ${major.map((h) => bold(`${exName(h.exchange)} ${h.symbol} ${WL_SIDE[h.side]}`)).join(", ")}이 막혀 있습니다.`
+        : coinHalts.length ? " USDT·USDC 는 종목 전체가 막힌 곳이 없습니다." : "")
+      + (lo && hi && lo !== hi ? ` USDT 출금 수수료는 ${esc(exName(lo[0]))} ${bold(wlNum(lo[1].fee) + " USDT")}${lo[1].fee_net && (lo[1].networks || []).length > 1 ? `(${esc(lo[1].fee_net)})` : ""}부터 ${
+        esc(exName(hi[0]))} ${bold(wlNum(hi[1].fee) + " USDT")}${hi[1].fee_net && (hi[1].networks || []).length > 1 ? `(${esc(hi[1].fee_net)})` : ""}까지입니다.` : ""));
+
+    const ok = exs.filter((e) => e.status === "ok").map((e) => e.name);
+    const fail = exs.filter((e) => e.status === "fail").map((e) => e.name);
+    const nc = exs.filter((e) => e.status === "not_collected");
+    $("#wl-basis").textContent =
+      `출처: ${ok.concat(fail).join("·")} 공개 API · 기준 ${fmtTime(now)}`
+      + (fail.length ? ` · 이번 수집 실패: ${fail.join("·")} — 직전 값 흐리게 표시` : "")
+      + nc.map((e) => ` · ${e.name}: ${e.note}`).join("")
+      + `. 막힌 시각은 이 수집이 처음 확인한 때라 실제보다 늦을 수 있습니다(수집 간격 ${meta.interval_hours || 2}시간, 예약이 밀리면 더 깁니다). `
+      + `‘첫 수집 때 이미 막혀 있음’은 이 표의 첫 수집(${meta.started_at ? fmtTime(meta.started_at) : "—"}) 때 이미 막혀 있던 곳으로, 언제부터인지 모릅니다. `
+      + `원화 환산: ${meta.krw_basis || "—"}(달러가 아닌 종목은 환산하지 않음). 빗썸은 수수료를 공개 API 로 내지 않아 상태만 적습니다. `
+      + (meta.record_only_until ? `${meta.record_only_until}까지는 평소 중단 빈도를 보려고 기록만 하며, 맨 위 ‘오늘의 주요 신호’에는 올리지 않습니다.` : "");
+    sec.hidden = false;
+  }
+
   function renderListings(L, snap) {
     LISTINGS = L;
     const exs = (L.meta && L.meta.exchanges) || [];
@@ -3457,6 +3586,14 @@
       if (r.ok) renderListings(await r.json(), snap);
     } catch (e) {
       console.info("listings.json 없음 — 국내 거래지원 표시 생략");
+    }
+
+    // 국내 거래소 입출금 상태·출금 수수료(거래지원 목록을 읽은 뒤 — 거래소 아이콘·미수집 칸 표시에 씀)
+    try {
+      const r = await fetch("data/wallet.json", { cache: "no-cache" });
+      if (r.ok) renderWallet(await r.json());
+    } catch (e) {
+      console.info("wallet.json 없음 — 입출금 상태 생략");
     }
 
     // 최근 30일 온체인 이체 건수

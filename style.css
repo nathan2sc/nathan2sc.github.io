@@ -1431,3 +1431,48 @@ html[data-theme="dark"] .src-card a{color:#8fb8dd}
 #attest-tbl td.num .att-sub{text-align:right}
 /* 데이터 카드 꼬리표: 긴 공표 주기 설명이 카드 밖으로 넘치지 않게 */
 .dc-tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* ── 거래소 입출금·출금 수수료(2026-12-14) ─────────────────── */
+.wl-halts{padding:1rem 0 .6rem;margin-bottom:1.2rem}
+.wl-halts h3 .unit{margin-left:.3rem}
+.wl-halts-list{list-style:none;margin:0;padding:0}
+.wl-h{display:flex;flex-wrap:wrap;gap:.35rem .7rem;align-items:baseline;padding:.45rem 0;border-top:1px solid var(--rule-soft);font-size:.85rem}
+.wl-h:first-child{border-top:0}
+.wl-h-k{flex:none;font-size:.72rem;border:1px solid currentColor;padding:0 .35rem;color:var(--breach)}
+.wl-h-t b{color:var(--ink)}
+.wl-net{font-family:var(--mono);font-size:.76rem;color:var(--mid)}
+.wl-h-d{color:var(--dim);font-size:.78rem}
+.wl-h--none{color:var(--mid)}
+.wl-table{min-width:720px}
+.wl-table td,.wl-table th{vertical-align:top}
+.wl-th-in{display:flex;gap:.5rem;align-items:center;text-transform:none;letter-spacing:0}
+.wl-th-in > span:last-child{display:flex;flex-direction:column;line-height:1.25}
+.wl-th-in b{font-family:var(--sans);font-size:.8rem;color:var(--ink);font-weight:600}
+.wl-th-in small{font-size:.66rem;color:var(--dim)}
+.wl-th.is-off .ex{opacity:.45;filter:grayscale(1)}
+.wl-cell{display:flex;flex-direction:column;gap:.18rem;outline-offset:2px}
+.wl-st{display:flex;gap:.25rem}
+.wl-d{
+  display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:4px;
+  font:600 .68rem/1 var(--sans);font-style:normal;border:1px solid currentColor;
+}
+.wl-d.is-open{color:var(--sound);background:color-mix(in srgb, var(--sound) 10%, transparent)}
+.wl-d.is-closed{color:#fff;background:var(--breach);border-color:var(--breach)}
+.wl-d.is-part{color:var(--watch);background:repeating-linear-gradient(135deg,color-mix(in srgb, var(--watch) 22%, transparent) 0 3px,transparent 3px 6px)}
+.wl-d.is-unk{color:var(--dim);border-style:dashed}
+.wl-legend .wl-d{width:1.15rem;height:1.15rem;font-size:.62rem;vertical-align:-.15rem}
+.wl-fee{font-family:var(--mono);font-size:.78rem;color:var(--ink)}
+.wl-fee small{font-size:.64rem;color:var(--dim);margin-left:.25rem}
+.wl-krw{color:var(--mid);font-size:.72rem}
+.wl-min{font-family:var(--mono);font-size:.7rem;color:var(--dim)}
+.wl-c.is-bad{background:color-mix(in srgb, var(--breach) 5%, transparent)}
+.wl-c.is-stale{opacity:.5}
+.wl-none{color:var(--rule)}
+.wl-na{font-size:.72rem;color:var(--dim)}
+.wl-ev--closed .kr-ev-k{color:var(--breach)}
+.wl-ev--open .kr-ev-k{color:var(--sound)}
+.wl-events{margin-top:1rem}
+@media (max-width:760px){
+  .wl-th-in{flex-direction:column;align-items:flex-start;gap:.3rem}
+  .wl-table th,.wl-table td{padding:.5rem .55rem}
+}
