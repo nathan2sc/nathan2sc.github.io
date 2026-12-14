@@ -3186,12 +3186,18 @@
     $("#wl-halts-n").textContent = halts.length ? `${halts.length}건` : "없음";
     $("#wl-halts").innerHTML = halts.length ? halts.map((h) => `<li class="wl-h">
         <span class="wl-h-k">${WL_SIDE[h.side]} 막힘</span>
-        <span class="wl-h-t"><b>${esc(exName(h.exchange))} ${esc(h.symbol)}</b>${h.net ? ` <span class="wl-net">${esc(h.net)} 네트워크</span>` : ""}</span>
+        <span class="wl-h-t"><b>${esc(exName(h.exchange))} ${esc(h.symbol)}</b>${h.net ? ` <span class="wl-net">${esc(h.net)} 네트워크</span>` : ""}${
+          (h.open_nets || []).length ? ` <span class="wl-net">(${esc(h.open_nets.join("·"))} 네트워크는 열림)</span>` : ""}</span>
         <span class="wl-h-d">${esc(wlSince(h.since, h.since_basis, now))}</span></li>`).join("")
       : `<li class="wl-h wl-h--none">수집한 거래소에서 지금 막힌 입출금은 없습니다.</li>`;
 
-    // 표: 행 = 종목, 열 = 거래소(국내 5곳 순서 고정)
-    $("#wl-head").innerHTML = `<tr><th scope="col">종목</th>${exs.map((e) => {
+    // 표: 행 = 종목, 열 = 수집하는 거래소(국내 5곳 순서). 미수집 거래소(업비트·고팍스)는 빈 열 대신 표 위 한 줄로.
+    const cols = exs.filter((e) => e.status !== "not_collected");
+    const ncTxt = exs.filter((e) => e.status === "not_collected")
+      .map((e) => `${e.name}(${e.id === "upbit" ? "인증키가 필요해" : "공개 API 응답 거부로"} 미수집)`).join(" · ");
+    $("#wl-nc").textContent = ncTxt ? `표에 없는 곳: ${ncTxt}` : "";
+    $("#wl-nc").hidden = !ncTxt;
+    $("#wl-head").innerHTML = `<tr><th scope="col">종목</th>${cols.map((e) => {
       const sub = e.status === "not_collected" ? "미수집" : e.status === "fail" ? "이번 수집 실패" : e.has_fee ? "상태·수수료" : "상태만";
       const halt = e.service_halt ? ` · 거래 중단(${esc(String(e.service_halt.since || "").slice(5, 10))}~)` : "";
       const tip = e.status === "not_collected" ? e.note : e.status === "fail" ? `이번 회차 실패(${e.error || ""}) — 직전 값 ${e.fetched_at ? fmtTime(e.fetched_at) : ""}`
@@ -3202,7 +3208,7 @@
 
     $("#wl-body").innerHTML = visible.map((sym) => {
       const by = W.assets[sym] || {};
-      const cells = exs.map((e) => {
+      const cells = cols.map((e) => {
         const r = by[e.id];
         if (!r) {
           if (e.status === "not_collected" && listed(sym, e.id)) return `<td class="wl-c wl-c--na"><span class="wl-na">미수집</span></td>`;
