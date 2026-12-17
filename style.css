@@ -1431,6 +1431,8 @@ html[data-theme="dark"] .src-card a{color:#8fb8dd}
 #attest-tbl td.num .att-sub{text-align:right}
 /* 데이터 카드 꼬리표: 긴 공표 주기 설명이 카드 밖으로 넘치지 않게 */
 .dc-tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+/* 여러 줄로 접힌 꼬리표가 알약 모양(반지름 999px) 그대로면 큰 타원이 되어 글자 양끝이 테두리에 걸린다(2026-12-16 어테스테이션 카드). 공표 주기 꼬리표는 모서리만 살짝 둥근 상자로 */
+.dc-tag.dc-cad{border-radius:6px;line-height:1.55;padding:1px 8px}
 
 /* ── 거래소 입출금·출금 수수료(2026-12-14) ─────────────────── */
 .wl-halts{padding:1rem 0 .6rem;margin-bottom:1.2rem}
