@@ -98,7 +98,8 @@
 
   // ── 오늘의 주요 신호 ─────────────────────────────────────
   // 상단 상태 카드 아래 한 줄 목록. 데이터 파일마다 따로 도착하므로 출처별로
-  // 모아 두었다가 도착할 때마다 다시 그린다. 심각도 순, 최대 5개.
+  // 모아 두었다가 도착할 때마다 다시 그린다. 심각도 순. 경보·주의는 자르지 않고 모두 보이고,
+  // 참고는 다섯 줄이 찰 때까지만 채운다(2026-12-24, 다섯 줄 상한에 김치프리미엄 주의가 잘리던 문제).
   const SIGNALS = {};
   const SEV_RANK = { breach: 3, watch: 2, info: 1 };
   const SEV_KO = { breach: "경보", watch: "주의", info: "참고" };
@@ -110,7 +111,8 @@
     const row = $("#signals-row"), ul = $("#signals");
     if (!row || !ul) return;
     if (!all.length) { row.hidden = true; return; }
-    ul.innerHTML = all.slice(0, 5).map((g) => `<li class="sig sig--${g.sev}">
+    const must = all.filter((g) => g.sev !== "info").length;
+    ul.innerHTML = all.slice(0, Math.max(5, must)).map((g) => `<li class="sig sig--${g.sev}">
       <span class="sig-sev"><i aria-hidden="true"></i>${SEV_KO[g.sev]}</span>
       <span class="sig-txt">${g.html}</span>
       ${g.tab ? `<a class="sig-go" href="#${g.tab}" data-tab="${g.tab}"${g.target ? ` data-target="${g.target}"` : ""}${g.filter ? ` data-filter="${g.filter}"` : ""}${g.row ? ` data-row="${esc(g.row)}"` : ""}>보기<span class="sr"> — ${esc(g.label || "")}</span></a>` : ""}
@@ -233,12 +235,7 @@
       }
     }
 
-    const hhiV = c.hhi_issuer, thr = m.thresholds.hhi_concentrated;
-    $("#f-hhi").textContent = hhiV.toLocaleString("en-US", { maximumFractionDigits: 0 });
-    $("#f-hhi").className = "fig-v t-" + (hhiV >= thr ? "watch" : "sound");
-    $("#f-hhi-s").textContent = `상위 3종목 ${c.top3_share.toFixed(1)}% · ${thr.toLocaleString()} 초과 시 고집중`;
-
-    // 주요 신호 — 종목 경보·주의와 구조 지표
+    // 주요 신호 — 종목 경보·주의와 원천 이상. 집중도·알고리즘형 비중은 거의 움직이지 않아 발행 구조에만 둔다.
     const sig = [];
     const sysThr = (m.thresholds || {}).systemic_share_pct;
     (d.alerts || []).filter((a) => a.grade === "breach").slice(0, 3).forEach((a) => {
@@ -294,15 +291,10 @@
       sig.push({ sev: "watch", tab: "issuance", target: "h-struct", label: "새 원화·엔화 페그",
         html: `감시목록 밖 새 ${esc(pcN[0].peg_currency)} 페그 종목 ${bold(pcN.map((x) => x.symbol).join(", "))} <span class="sig-dim">— 발행사·관할 확인 후 감시목록 편입 판단</span>` });
     }
-    // 원천 수량을 공식 컨트랙트로 보정했거나 총액이 다른 집계와 크게 벌어진 경우
-    const xcA = (d.supply_crosscheck && d.supply_crosscheck.applied) || [];
-    if (xcA.length) {
-      sig.push({ sev: "info", tab: "issuance", target: "h-xc", label: "원천 단위 보정",
-        html: `원천 수량을 공식 컨트랙트 기준으로 보정 ${bold(xcA.map((a) => a.symbol).join(", "))} <span class="sig-dim">— 원천이 개수 칸에 달러 금액을 넣은 것으로 의심</span>` });
-    }
+    // 총액이 다른 집계와 크게 벌어진 경우. 종목별 단위 보정은 늘 있는 상태라 신호로 올리지 않고 방법론 탭 표에만 둔다.
     const tcx = d.total_crosscheck;
     if (tcx && tcx.flag) {
-      sig.push({ sev: "watch", tab: "issuance", target: "h-xc", label: "총액 대조",
+      sig.push({ sev: "watch", tab: "method", target: "h-xc", label: "총액 대조",
         html: `총 발행잔액이 CoinGecko 집계와 ${bold(signed(tcx.gap_pct, 1, "%"))} 차이 <span class="sig-dim">— 어느 한쪽 집계 범위가 바뀌었을 수 있음</span>` });
     }
     // alerts 는 상위 12건만 실려 오므로 건수는 totals 에서 읽는다.
@@ -311,12 +303,6 @@
       sig.push({ sev: "watch", tab: "issuance", target: "h-table", filter: "alert", label: "주의 종목",
         // 앞의 심각도 표지가 이미 '주의'라서 본문에는 '주의'를 되풀이하지 않는다(2026-11-11, '주의 주의 18종' 표기).
         html: `관측선을 넘은 종목 ${bold(watchN + "종")} <span class="sig-dim">— 페그 편차 또는 30일 상환·가격 품질</span>` });
-    }
-    if (c.hhi_issuer >= m.thresholds.hhi_concentrated) {
-      const top = (d.assets || [])[0];
-      sig.push({ sev: "info", tab: "issuance", target: "h-struct", label: "발행 집중도",
-        html: `발행 집중도 ${bold("HHI " + c.hhi_issuer.toLocaleString("en-US", { maximumFractionDigits: 0 }))} 고집중`
-          + (top ? ` <span class="sig-dim">· ${esc(top.symbol)} 한 종목이 ${top.share.toFixed(1)}%</span>` : "") });
     }
     putSignals("snapshot", sig);
 
@@ -329,8 +315,6 @@
         + (c.hhi_issuer >= m.thresholds.hhi_concentrated ? ", 고집중)." : ")."));
     }
 
-    $("#f-algo").textContent = pct(c.algo_share);
-    $("#f-algo").className = "fig-v t-" + (c.algo_share >= m.thresholds.algo_share_watch ? "watch" : "sound");
   }
 
   // ── 시그니처: 페그 편차 계기판 ──────────────────────────
@@ -435,7 +419,7 @@
     const el = $("#gauge-nonusd");
     if (nonUsd.length) {
       const curs = [...new Set(nonUsd.map((a) => a.peg_currency))].slice(0, 3).join("·");
-      el.textContent = `${curs} 등 비USD 페그 ${nonUsd.length}종은 제외 — 아래 발행 구조 › 페그 통화별 패널 참고`;
+      el.textContent = `${curs} 등 비USD 페그 ${nonUsd.length}종은 제외 — 발행 현황 탭의 발행 구조 › 페그 통화별 참고`;
       el.hidden = false;
     } else {
       el.hidden = true;
@@ -451,7 +435,7 @@
         const syms = yb.slice(0, 6).map((a) => a.symbol).join("·");
         ybEl.textContent =
           `이번 수집분에서 제외된 이자부 상품 ${yb.length}종: ${syms}`
-          + " — 이자가 토큰 가격에 누적되는 구조라 $1이 목표가가 아닙니다. 위 종목별 현황 표에서 편차가 “—”로 표시됩니다.";
+          + " — 이자가 토큰 가격에 누적되는 구조라 $1이 목표가가 아닙니다. 발행 현황 탭의 종목별 현황 표에서 편차가 “—”로 표시됩니다.";
         ybEl.hidden = false;
       } else {
         ybEl.hidden = true;
@@ -1673,179 +1657,38 @@
       .map(([k, v]) => `<li><span class="thr-k">${k}</span> — <span class="thr-v">${v}</span></li>`).join("");
   }
 
-  // ── 동결 조치 ───────────────────────────────────────────
-  const KIND_KO = { freeze: "동결", unfreeze: "해제", seize: "소각" };
+  // ── 큰 동결 신호 ─────────────────────────────────────────
+  // 동결 탭은 2026-12-24 네이선 결정("탭 없애고 한 줄만")으로 없앴다. 수집은 계속하고, 최근 7일 새로 동결된
+  // 주소의 잔액 합이 이 값 이상일 때만 주요 신호에 한 줄로 띄운다. 근거: 2026-09-09~12-23 에 7일 합계가
+  // 이 값을 넘은 것은 바이낸스 해킹(10-29, $2.6B)과 12-22($109M) 두 번(docs/IMPROVEMENT_LOG.md 2026-12-24).
+  const BIG_FREEZE_USD = 1e8;
+  const EXPLORER = { Ethereum: "https://etherscan.io/address/", Arbitrum: "https://arbiscan.io/address/",
+    Polygon: "https://polygonscan.com/address/" };
 
-  function renderFreeze(f) {
-    const sec = $("#freeze-sec");
-    if (!f || !f.issuers || !f.issuers.length) return;
-    sec.hidden = false;
-    $("#freeze-empty").hidden = true;
-
-    const t = f.totals, days = f.meta.lookback_days;
-    $("#fz-freeze").textContent = t.freeze.toLocaleString();
-    const chains = f.meta.chains || ["Ethereum"];
-    const CH_KO = { Ethereum: "이더리움", Tron: "트론", Solana: "솔라나", Arbitrum: "아비트럼", Polygon: "폴리곤",
-      Base: "베이스", Optimism: "옵티미즘", Avalanche: "아발란체" };
-    const chKo = (c) => CH_KO[c] || c;
-    $("#fz-window").textContent = `최근 ${days}일 · ${chains.length === 1 ? chKo(chains[0]) : chains.length + "개 체인"}`;
-    $("#fz-unfreeze").textContent = t.unfreeze.toLocaleString();
-    $("#fz-seize").textContent = t.seize.toLocaleString();
-    $("#fz-seize").className = "fig-v" + (t.seize ? " t-breach" : "");
-    $("#fz-amount").textContent = t.seized_units ? usd(t.seized_units) : "—";
-    {
-      const topSeize = (f.issuers || []).slice().sort((x, y) => (y.seize || 0) - (x.seize || 0))[0];
-      setLead("freeze",
-        `최근 ${days}일(${esc(chains.length === 1 ? chKo(chains[0]) : chains.map(chKo).join("·"))}) 동결 ${bold(t.freeze.toLocaleString() + "건")}, 잔액 소각 ${bold(t.seize.toLocaleString() + "건")}이 있었습니다.`
-        + (topSeize && topSeize.seize && t.seize
-          ? ` 소각의 ${Math.round(topSeize.seize / t.seize * 100)}%는 ${esc(topSeize.issuer)}가 했습니다.` : "")
-        + (f.frozen_balance && f.frozen_balance.checked
-          ? ` 아직 동결된 주소의 현재 잔액은 ${bold("$" + usd(f.frozen_balance.total_units))}입니다${f.frozen_balance.coverage_pct < 99 ? `(${f.frozen_balance.coverage_pct}% 확인)` : ""}.` : ""));
-    }
-
-    // 아직 묶여 있는 금액 — 동결 주소의 현재 잔액(동결 이벤트에는 금액이 없어 직접 읽은 값)
-    const fbz = f.frozen_balance;
-    const bwrap = $("#fz-bal-wrap");
-    if (bwrap) {
-      const ok = !!(fbz && fbz.addresses);
-      bwrap.hidden = !ok;
-      if (ok) {
-        const rd = fbz.recent_days || 7;
-        const cov = fbz.coverage_pct != null ? fbz.coverage_pct : 0;
-        $("#fz-bal-recent-h").textContent = `최근 ${rd}일 동결분`;
-        $("#fz-bal-lead").innerHTML =
-          `조회 기간에 동결된 뒤 아직 풀리거나 소각되지 않은 주소 ${bold(fbz.addresses.toLocaleString() + "곳")} 가운데 `
-          + `${fbz.checked.toLocaleString()}곳의 잔액을 읽었고, 합계는 ${bold("$" + usd(fbz.total_units))}입니다.`
-          + (fbz.recent_units ? ` 최근 ${rd}일 동안 동결된 주소에 그중 $${usd(fbz.recent_units)}가 있습니다.` : "")
-          + (cov < 99 ? ` <span class="t-watch">아직 ${(fbz.addresses - fbz.checked).toLocaleString()}곳은 읽지 못해 합계에서 빠졌습니다(회차마다 이어 읽음).</span>` : "");
-        $("#fz-bal tbody").innerHTML = (fbz.symbols || []).map((r) => `<tr>
-          <td>${esc(r.issuer)} <span class="tname">${esc(r.symbol)}</span></td>
-          <td class="num fz-bal-v">${r.checked ? "$" + usd(r.units) : "—"}</td>
-          <td class="num">${r.recent_addresses ? "$" + usd(r.recent_units) + ` <span class="sig-dim">${r.recent_addresses.toLocaleString()}곳</span>` : `<span class="sig-dim">—</span>`}</td>
-          <td class="num">${r.addresses.toLocaleString()}</td>
-          <td class="num">${r.checked.toLocaleString()}${r.checked < r.addresses ? ` <span class="sig-dim">(${Math.round(r.checked / r.addresses * 100)}%)</span>` : ""}</td>
-        </tr>`).join("");
-        const shortA = (a) => (a && a.length > 12 ? a.slice(0, 8) + "…" + a.slice(-4) : a || "—");
-        const top = (fbz.top || []).slice(0, 5);
-        $("#fz-bal-top tbody").innerHTML = !top.length
-          ? `<tr class="empty-row"><td colspan="5">잔액이 남은 동결 주소가 아직 없습니다.</td></tr>`
-          : top.map((x) => `<tr>
-          <td>${new Date(x.frozen_at * 1000).toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" })}</td>
-          <td>${esc(x.issuer)} <span class="tname">${esc(x.symbol)}</span></td>
-          <td class="num fz-bal-v">$${usd(x.units)}</td>
-          <td>${esc(chKo(x.chain))}</td>
-          <td class="fz-addr" title="${esc(x.addr)}">${esc(shortA(x.addr))}</td>
-        </tr>`).join("");
-      }
-    }
-
-    if (f.meta.notes && f.meta.notes.length) {
-      $("#fz-notes").textContent = "확인 필요 — " + f.meta.notes.join(" / ");
-    }
-
-    // 시간축
-    const now = Math.floor(Date.now() / 1000), from = now - days * 86400;
-    const at = (ts) => clamp((ts - from) / (now - from), 0, 1) * 100;
-    // 3개월 이하면 월·일, 그보다 길면 연·월. 눈금은 매월 1일(짧은 기간) 또는 양끝·가운데.
-    const brief = days <= 120;
-    const label = (ts) => new Date(ts * 1000).toLocaleDateString("ko-KR",
-      brief ? { month: "short", day: "numeric" } : { year: "2-digit", month: "short" });
-    let marks = [from, (from + now) / 2, now];
-    if (brief) {
-      marks = [];
-      const d0 = new Date(from * 1000);
-      for (let d = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1)); d.getTime() / 1000 < now; d.setUTCMonth(d.getUTCMonth() + 1)) {
-        marks.push(d.getTime() / 1000);
-      }
-    }
-    $("#fz-axis").innerHTML = marks.map((ts, i) =>
-      `<span style="left:${at(ts).toFixed(2)}%"${brief ? ' class="mid"' : ""}>${label(ts)}</span>`).join("");
-
-    // 발행사 레인
-    const byIssuer = {};
-    (f.events || []).forEach((e) => {
-      if (e.kind === "unfreeze") return;
-      (byIssuer[e.issuer] = byIssuer[e.issuer] || []).push(e);
-    });
-    const spikeKey = new Set((f.spikes || []).map((x) => x.symbol + "|" + x.date));
-    $("#fz-lanes").innerHTML = f.issuers.map((r) => {
-      // 일별 집계(daily)가 있으면 그것으로 — events 는 최근 500건만 실려 와 오래된 표식이 빠진다.
-      const dd = (f.daily || {})[r.symbol];
-      const ticks = dd
-        ? Object.entries(dd).map(([d, [fz, sz]]) => {
-            const ts = Date.parse(d + "T12:00:00Z") / 1000;
-            const sp = spikeKey.has(r.symbol + "|" + d);
-            return `<i class="fz-tick${sz ? " seize" : ""}${sp ? " spike" : ""}" style="left:${at(ts).toFixed(2)}%" title="${d} 동결 ${fz} · 소각 ${sz}${sp ? " · 집중 조치일" : ""}"></i>`;
-          }).join("")
-        : (byIssuer[r.issuer] || []).map((e) =>
-            `<i class="fz-tick${e.kind === "seize" ? " seize" : ""}" style="left:${at(e.t).toFixed(2)}%"></i>`
-          ).join("");
-      const n = r.freeze + r.seize;
-      const chs = Object.entries(r.chains || {}).filter(([, v]) => v).sort((a, b) => b[1] - a[1])
-        .map(([c, v]) => `${chKo(c)} ${v.toLocaleString()}`).join(" · ");
-      return `<li class="grow" title="${esc(chs)}">
-        <span class="gsym">${r.symbol}</span>
-        <span class="fz-lane" role="img" aria-label="${r.issuer} ${r.symbol} 조치 ${n}건">${ticks}</span>
-        <span class="gval">${n.toLocaleString()}</span>
-      </li>`;
-    }).join("");
-
-    // 체인별 표 — 체인·종목마다 건수와 수집 상태
-    const bc = f.by_chain || [];
-    const wrap = $("#fz-chains-wrap");
-    if (wrap) {
-      wrap.hidden = !bc.length;
-      $("#fz-chains tbody").innerHTML = bc.map((r) => {
-        const state = !r.ok ? `<span class="t-watch">${/무료 키 미지원/.test(r.note || "") ? "제외" : "조회 실패"}</span>`
-          : !r.complete ? `<span class="t-watch">과거 기록 채우는 중</span>` : "정상";
-        return `<tr>
-          <td>${esc(chKo(r.chain))}</td><td>${esc(r.symbol)}</td>
-          <td class="num">${(r.freeze || 0).toLocaleString()}</td>
-          <td class="num">${(r.unfreeze || 0).toLocaleString()}</td>
-          <td class="num">${r.freeze >= 30 ? Math.round((r.unfreeze || 0) / r.freeze * 100) + "%" : `<span class="sig-dim">—</span>`}</td>
-          <td class="num">${(r.seize || 0).toLocaleString()}</td>
-          <td>${state}${r.note && !/^과거 기록/.test(r.note) ? ` <span class="sig-dim">${esc(r.note.replace(/ — 제외$/, ""))}</span>` : ""}</td>
-        </tr>`;
-      }).join("");
-    }
-
-    // 집중 조치일 — 한 종목이 하루에 평소의 몇 배를 동결·소각한 날
-    const spw = $("#fz-spikes-wrap");
-    const sps = f.spikes || [];
-    if (spw) {
-      spw.hidden = !sps.length;
-      $("#fz-spikes tbody").innerHTML = sps.map((x) => {
-        const chs = Object.entries(x.chains || {}).sort((a, b) => b[1] - a[1])
-          .map(([c, v]) => `${esc(chKo(c))} ${v.toLocaleString()}`).join(" · ");
-        const vs = x.median > 0 ? `${(x.n / x.median).toFixed(x.n / x.median >= 10 ? 0 : 1)}배` : "평소 0건";
-        const what = `동결 ${x.freeze.toLocaleString()}` + (x.seize ? ` · <span class="kind-seize">소각 ${x.seize.toLocaleString()}</span>` : "");
-        return `<tr>
-          <td>${esc(x.date)}</td>
-          <td>${esc(x.issuer)} <span class="tname">${esc(x.symbol)}</span></td>
-          <td class="num" title="${what.replace(/<[^>]+>/g, "")}">${x.n.toLocaleString()}</td>
-          <td class="num">${vs}</td>
-          <td class="num"${x.frozen_open ? ` title="그날 동결돼 아직 묶인 주소 ${x.frozen_open}곳 중 ${x.frozen_checked || 0}곳의 현재 잔액 합"` : ""}>${x.frozen_checked ? "$" + usd(x.frozen_units) : `<span class="sig-dim">—</span>`}</td>
-          <td>${chs}</td>
-          <td>${(x.joint || []).length ? `<span class="t-watch">${x.joint.map(esc).join("·")}</span>` : `<span class="sig-dim">—</span>`}</td>
-        </tr>`;
-      }).join("");
-      const rule = f.spike_rule || { min: 20, mult: 5 };
-      $("#fz-spike-rule").textContent =
-        `기준: 그 종목의 하루 건수가 조회 기간 일별 중앙값(조치 없는 날 0 포함)의 ${rule.mult}배 이상이면서 ${rule.min}건 이상인 날. 건수 큰 순 최대 ${sps.length >= 12 ? 12 : sps.length}일. 해제는 세지 않습니다. 레인의 굵은 표식이 이 날들입니다. ‘같은 날’은 그날 다른 종목도 집중 조치일이었다는 뜻입니다.`;
-    }
-
-    // 최근 조치
-    const short = (a) => (a && a.length > 12 ? a.slice(0, 8) + "…" + a.slice(-4) : a || "—");
-    $("#fz-tbl tbody").innerHTML = !(f.events || []).length
-      ? `<tr class="empty-row"><td colspan="6">최근 ${days}일 동안 관측된 조치가 없습니다.</td></tr>`
-      : (f.events || []).slice(0, 60).map((e) => `<tr>
-      <td>${new Date(e.t * 1000).toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" })}</td>
-      <td>${e.issuer} <span class="tname">${e.symbol}</span></td>
-      <td>${esc(chKo(e.chain || "Ethereum"))}</td>
-      <td class="kind-${e.kind}">${KIND_KO[e.kind]}</td>
-      <td class="fz-addr">${short(e.addr)}</td>
-      <td class="num">${e.units ? usd(e.units) : e.bal != null ? `<span title="동결 주소의 현재 잔액">$${usd(e.bal)}</span>` : "—"}</td>
-    </tr>`).join("");
+  function renderBigFreeze(f, snap) {
+    const b = f && f.frozen_balance;
+    if (!b || !f.meta) return;
+    const sec = (iso) => new Date(iso).getTime() / 1000;
+    const at = sec(f.meta.generated_at), days = b.recent_days || 7;
+    const rows = b.symbols || [];
+    const sum = (fn) => rows.reduce((n, r) => n + (fn(r) || 0), 0);
+    const unread = sum((r) => (r.recent_checked == null ? 0 : r.recent_addresses - r.recent_checked));
+    $("#fz-now").textContent = `지금 값(${fmtTime(f.meta.generated_at)}): 최근 ${days}일 새로 동결된 주소 `
+      + `${sum((r) => r.recent_addresses).toLocaleString()}곳, 확인된 잔액 $${usd(b.recent_units)}`
+      + (unread ? `, 잔액을 아직 못 읽은 주소 ${unread.toLocaleString()}곳.` : ".");
+    // 동결 수집만 멈췄을 때 옛 값으로 신호를 켜 두지 않는다(과거 시점 보기에서도 맞도록 스냅숏 시각과 비교).
+    const stale = sec(snap.meta.generated_at) - at > 3 * 86400;
+    if (stale || !(b.recent_units >= BIG_FREEZE_USD)) { putSignals("freeze", []); return; }
+    const top = (b.top || []).find((x) => at - x.frozen_at <= days * 86400);
+    const link = top && EXPLORER[top.chain] && /^0x[0-9a-f]{40}$/i.test(top.addr) ? EXPLORER[top.chain] + top.addr : null;
+    const parts = rows.filter((r) => r.recent_units >= 1e6).sort((x, y) => y.recent_units - x.recent_units)
+      .map((r) => `${esc(r.symbol)} $${usdR(r.recent_units)}`);
+    if (unread) parts.push(`${unread.toLocaleString()}곳은 금액 미확인`);
+    if (top) parts.push(`가장 큰 주소 $${usdR(top.units)}` + (link ? ` <a href="${link}" rel="noopener" target="_blank">원장 기록</a>` : ""));
+    putSignals("freeze", [{
+      sev: "watch", label: "대규모 동결",
+      html: `최근 ${days}일 발행사가 새로 동결한 주소에 ${bold("$" + usdR(b.recent_units))}가 묶였습니다 <span class="sig-dim">· ${parts.join(" · ")}</span>`,
+    }]);
   }
 
   // ── 김치프리미엄 ────────────────────────────────────────
@@ -1875,11 +1718,6 @@
     // 스테이블 평균 (신규 필드, 없으면 basket으로 폴백)
     const stableAvg = p.stable_avg_pct != null ? p.stable_avg_pct : null;
     const stableGrade = p.stable_grade || gradeOf(stableAvg, true);
-    const pmStable = $("#pm-stable");
-    if (pmStable) {
-      pmStable.textContent = stableAvg != null ? signed(stableAvg, 2, "%") : "—";
-      pmStable.className = "fig-v t-" + (stableAvg != null ? stableGrade : "unknown");
-    }
     if (stableAvg != null) {
       const inv = thr.inverted_pct != null ? thr.inverted_pct : -1;
       const line = stableAvg <= inv ? `역프리미엄 주의선(${inv}%)`
@@ -1889,18 +1727,15 @@
         + (stableAvg >= 0 ? "비싸게" : "싸게") + " 거래됩니다"
         + (line ? (stableAvg <= inv ? ` — ${line} 아래입니다.` : ` — ${line}을 넘었습니다.`) : "."));
       putSignals("premium", line ? [{
-        sev: stableGrade, tab: "premium", label: "김치프리미엄",
+        sev: stableGrade, tab: "kr", target: "premium-sec", label: "김치프리미엄",
         html: `스테이블코인 김치프리미엄 ${bold(signed(stableAvg, 2, "%"))} <span class="sig-dim">· ${esc(line)} ${stableAvg <= inv ? "하회" : "초과"}</span>`,
       }] : []);
     }
 
-    const cryptoAvg = p.crypto_avg_pct != null ? p.crypto_avg_pct : p.basket_avg_pct;
-    const cryptoGrade = p.crypto_grade || p.basket_grade || gradeOf(cryptoAvg, false);
-    $("#pm-avg").textContent = cryptoAvg != null ? signed(cryptoAvg, 2, "%") : "—";
-    $("#pm-avg").className = "fig-v t-" + (cryptoAvg != null ? cryptoGrade : "unknown");
     // 환율: 국내 시각(하나은행 고시) 우선, ECB 기준율은 비교용 — 둘이 벌어지면 프리미엄이 그만큼 달라진다.
     const pmFx = $("#pm-fx");
-    pmFx.textContent = `USD/KRW ${p.meta.fx_usdkrw.toLocaleString()}`
+    $("#pm-updated").textContent = `기준시각 ${fmtTime(p.meta.generated_at)}`;
+    pmFx.textContent = `· USD/KRW ${p.meta.fx_usdkrw.toLocaleString()}`
       + (p.meta.fx_basis === "live" ? (p.meta.fx_live_kind === "naver" ? " (하나은행 고시)" : " (시장 환율)")
         : p.meta.fx_basis === "ecb" ? " (ECB 기준율)" : "")
       // 업비트 시세가 막힌 회차는 빗썸 가격으로 대신 계산한다(etl/fetch_premium.py domestic_ticker).
@@ -1927,7 +1762,7 @@
       el.className = "fig-v t-" + (a.grade || gradeOf(a.premium_pct, true));
     });
 
-    ["btc", "eth", "xrp"].forEach((k) => {
+    ["btc"].forEach((k) => {
       const a = byAsset[k.toUpperCase()];
       const el = $("#pm-" + k);
       if (!el) return;
@@ -2060,306 +1895,6 @@
       `stablecoin-monitor_kimchi-premium_${PREM_VIEW.metric}_${isoDate(Math.floor(Date.now() / 1000))}.png`));
   }
 
-  // ── 원화마켓 스테이블코인 거래대금 ─────────────────────────
-  // 조 단위는 "1.6조", 억 단위는 "1,634억" — 국내 독자가 읽는 단위로.
-  const krwK = (v) => v == null ? "—" : v >= 1e12 ? (v / 1e12).toFixed(2) + "조"
-    : v > 0 && v < 1e8 ? "<1억" : Math.round(v / 1e8).toLocaleString("ko-KR") + "억";
-  // 원화 거래대금 카드 — 발행 현황 '발행잔액·순증감률' 카드와 같은 구성:
-  // 자산 토글(USDT+USDC·USDT·USDC) · 표시 대상(합계·거래소별) · 기간(1M·3M·6M) · CSV · PNG.
-  const KV = { data: null, metric: "all", pick: "__all__", days: 0, fx: null, exName: {}, bound: false };
-  const KV_ASSETS = ["USDT", "USDC"];
-  // 2026-08-24 디지털엑스 원화마켓 거래수수료 1년 무료 시행(뉴시스 2026-08-23 보도) — 비중 비교 기준일
-  const KV_EVENT = { date: "2026-08-24", ex: "digitalx", label: "디지털엑스 수수료 무료 시행" };
-
-  // 하루치 행에서 (거래소, 자산) 선택에 맞는 금액
-  function kvVal(row, pick, metric) {
-    const exs = pick === "__all__" ? Object.keys(row.by) : [pick];
-    let v = 0;
-    exs.forEach((ex) => {
-      const b = row.by[ex] || {};
-      (metric === "all" ? KV_ASSETS : [metric]).forEach((a) => { v += b[a] || 0; });
-    });
-    return v;
-  }
-  const kvFull = () => (KV.data ? KV.data.daily.filter((d) => !d.partial) : []);
-  const kvToT = (d) => Math.floor(new Date(d + "T00:00:00Z").getTime() / 1000);
-
-  function renderKrwVolume(k, fxKrw) {
-    if (!k || !k.daily || !k.daily.length) return;
-    const sec = $("#krv-sec");
-    if (!sec) return;
-    sec.hidden = false;
-    const empty = $("#krv-empty");
-    if (empty) empty.hidden = true;
-    KV.data = k; KV.fx = fxKrw || null;
-    KV.exName = {};
-    (k.meta.exchanges || []).forEach((e) => { KV.exName[e.id] = e.name; });
-
-    // 표시 대상 목록
-    const sel = $("#kv-pick");
-    if (sel && !KV.bound) {
-      sel.innerHTML = `<option value="__all__">국내 ${(k.meta.exchanges || []).length}곳 합계</option>`
-        + (k.meta.exchanges || []).map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
-    }
-    bindKvTools();
-    drawKv();
-    renderKvShare();
-    renderKvFacts();
-
-    const s = k.summary || {};
-    // 직전 값으로 이어 쓴 쌍(carried)과 아예 빠진 쌍을 나눠 적는다.
-    const carried = (k.meta.carried || []);
-    const carriedKey = new Set(carried.map((c) => `${c.exchange}:${c.asset}`));
-    // 거래 중단 거래소(etl/kr_exchanges.json service_halt)는 '수집 실패'가 아니라 중단으로 적는다.
-    const haltedEx = (k.meta.exchanges || []).filter((e) => e.service_halt);
-    const haltedId = new Set(haltedEx.map((e) => e.id));
-    const halted = haltedEx.map((e) => `${e.name}(${String(e.service_halt.since || "").slice(5, 10)}~)`);
-    const fails = Object.entries(k.meta.status || {}).filter(([ex]) => !haltedId.has(ex)).flatMap(([ex, st]) =>
-      Object.entries(st).filter(([a, v]) => v !== "ok" && !carriedKey.has(`${ex}:${a}`)).map(([a]) => `${KV.exName[ex] || ex} ${a}`));
-    $("#kv-foot").textContent = `출처: ${k.meta.source} · 갱신 ${fmtTime(k.meta.generated_at)}`
-      + (carried.length ? ` · 이번 수집 실패, 직전 값으로 이어 계산: ${carried.map((c) => `${KV.exName[c.exchange] || c.exchange} ${c.asset}(${c.last_date}까지)`).join(", ")} — 그 뒤 날짜는 다시 받을 때 채웁니다` : "")
-      + (fails.length ? ` · 이번 수집 실패: ${fails.join(", ")}(업비트·빗썸·코인원 중 하나라도 빠진 날은 표시하지 않음)` : "")
-      + (halted.length ? ` · ${halted.join("·")}: 거래 중단 중이라 중단 뒤 거래대금이 없습니다` : "")
-      + ". 디지털엑스(옛 코빗)·고팍스는 일봉에 원화 거래대금이 없어 거래량 × 종가로 어림했습니다. 업비트·코인원·고팍스 일봉은 한국시간 오전 9시, 빗썸·디지털엑스는 자정에 하루가 바뀌어, 오전 9시 전에는 어제 날짜도 진행 중으로 보고 제외합니다.";
-    if (s.avg30_krw) {
-      const usdAmt = s.avg30_krw / (KV.fx || 1350); // 문장용 어림(기준환율) — 정확한 값은 카드 수치
-      setLead("krv", `최근 30일 국내 원화마켓에서 USDT·USDC 가 하루 평균 ${bold("₩" + krwK(s.avg30_krw))}(약 $${usdR(usdAmt)}) 거래됐습니다`
-        + (s.chg30_pct != null ? ` — 직전 30일보다 ${bold(signed(s.chg30_pct, 1, "%"))}.` : "."));
-    }
-
-    // 주요 신호: 최근 완결일 거래대금이 30일 평균의 2배 이상이면 '참고'
-    const full = kvFull();
-    const last = full[full.length - 1];
-    const prev30 = full.slice(-31, -1);
-    const avgPrev = prev30.length ? prev30.reduce((a, d) => a + d.total_krw, 0) / prev30.length : null;
-    putSignals("krv", last && avgPrev && last.total_krw >= 2 * avgPrev ? [{
-      sev: "info", tab: "flow", target: "krv-sec", label: "원화 거래대금 급증",
-      html: `원화마켓 스테이블코인 거래대금 ${bold("₩" + krwK(last.total_krw))} — 직전 30일 평균의 ${bold((last.total_krw / avgPrev).toFixed(1) + "배")} <span class="sig-dim">· ${esc(last.date)}</span>`,
-    }] : []);
-  }
-
-  function drawKv() {
-    const full = kvFull();
-    if (!full.length) return;
-    const series = full.map((d) => ({ date: d.date, v: kvVal(d, KV.pick, KV.metric), row: d }));
-    const cut = KV.days ? series.slice(-KV.days) : series;
-    const who = KV.pick === "__all__" ? `국내 ${Object.keys(KV.exName).length}곳` : (KV.exName[KV.pick] || KV.pick);
-    const what = KV.metric === "all" ? "USDT+USDC" : KV.metric;
-    document.querySelectorAll("#kv-range .range-btn").forEach((b) =>
-      b.setAttribute("aria-pressed", String((Number(b.dataset.days) || 0) === KV.days)));
-    document.querySelectorAll("#kv-seg .seg-btn").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.metric === KV.metric)));
-
-    // 상단 값: 최근 완결일 · 표시 기간 일평균 · 그 앞 같은 길이 기간 대비
-    const last = cut[cut.length - 1];
-    const avg = cut.reduce((a, p) => a + p.v, 0) / cut.length;
-    const before = series.slice(-cut.length * 2, -cut.length);
-    const avgB = before.length === cut.length ? before.reduce((a, p) => a + p.v, 0) / before.length : null;
-    $("#kv-tk-label").textContent = `${who} · ${what} 거래대금`;
-    $("#kv-tk-value").textContent = "₩" + krwK(last.v);
-    $("#kv-tk-sub").textContent = `${last.date} 하루 · ${cut.length}일 일평균 ₩${krwK(avg)}`
-      + (avgB ? ` · 직전 ${cut.length}일 대비 ${signed((avg / avgB - 1) * 100, 1, "%")}` : "");
-    $("#kv-cap").textContent = `${who} ${what} 일별 거래대금`;
-    $("#kv-hint").textContent = KV.pick === "digitalx" || KV.pick === "gopax" ? "거래량 × 종가 어림" : "";
-
-    const height = chartHeight();
-    const box = { height, hMin: 200, hMax: Math.round(height * 1.5) };
-    lineChart($("#chart-krv"), cut.map((p) => ({ t: kvToT(p.date), v: p.v })), {
-      ...box, color: "var(--accent)", label: `${who} ${what} 일별 거래대금`, interactive: true, fillGradient: true,
-      fmt: (x) => krwK(x),
-      tipRows: (p) => {
-        const d = KV.data.daily.find((r) => r.date === isoDate(p.t));
-        if (!d) return [["거래대금", "₩" + krwK(p.v), "is-main"]];
-        const rows = [[`${who} ${what}`, "₩" + krwK(p.v), "is-main"]];
-        const exs = KV.pick === "__all__" ? Object.keys(KV.exName) : [KV.pick];
-        exs.forEach((id) => {
-          const b = d.by[id];
-          if (!b) return;
-          rows.push([KV.exName[id], `USDT ${krwK(b.USDT || 0)} · USDC ${krwK(b.USDC || 0)}`, ""]);
-        });
-        // 같은 날 USDT 김치프리미엄(김치프리미엄 탭의 일별 이력)
-        const ph = PREM_HIST && (PREM_HIST.points_usdt || []).find((q) => q.date === d.date);
-        if (ph) rows.push(["USDT 프리미엄", signed(ph.premium_pct, 2, "%"), "is-spread"]);
-        return rows;
-      },
-    });
-  }
-
-  function downloadKvCsv() {
-    if (!KV.data) return;
-    const ids = Object.keys(KV.exName);
-    const head = ["날짜", "합계(원)", ...ids.flatMap((id) => KV_ASSETS.map((a) => `${KV.exName[id]} ${a}(원)`)), "어림 포함", "진행 중"];
-    const lines = [head.join(",")];
-    KV.data.daily.forEach((d) => {
-      lines.push([d.date, d.total_krw, ...ids.flatMap((id) => KV_ASSETS.map((a) => (d.by[id] || {})[a] ?? "")),
-        ids.some((id) => (id === "digitalx" || id === "gopax") && d.by[id]) ? "디지털엑스·고팍스=거래량×종가" : "",
-        d.partial ? "예" : ""].join(","));
-    });
-    // BOM 을 붙여야 엑셀에서 한글 머리글이 깨지지 않는다.
-    saveBlob(new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }),
-      `stablecoin-monitor_krw-volume_${isoDate(Math.floor(Date.now() / 1000))}.csv`);
-  }
-
-  function bindKvTools() {
-    if (KV.bound) return;
-    KV.bound = true;
-    document.querySelectorAll("#kv-range .range-btn").forEach((b) =>
-      b.addEventListener("click", () => { KV.days = Number(b.dataset.days) || 0; drawKv(); }));
-    document.querySelectorAll("#kv-seg .seg-btn").forEach((b) =>
-      b.addEventListener("click", () => { if (b.dataset.metric !== KV.metric) { KV.metric = b.dataset.metric; drawKv(); } }));
-    const sel = $("#kv-pick");
-    if (sel) sel.addEventListener("change", () => { KV.pick = sel.value; drawKv(); });
-    const csv = $("#kv-csv-dl");
-    if (csv) csv.addEventListener("click", downloadKvCsv);
-    const png = $("#kv-png-dl");
-    if (png) png.addEventListener("click", () => exportChartPng($("#chart-krv"),
-      `stablecoin-monitor_krw-volume_${KV.pick === "__all__" ? "all" : KV.pick}_${KV.metric}_${isoDate(Math.floor(Date.now() / 1000))}.png`));
-  }
-
-  // 거래소별 비중: 최근 30일과 직전 30일 비교(%p)
-  function renderKvShare() {
-    const el = $("#kv-share-bars");
-    if (!el) return;
-    const full = kvFull();
-    const shareOf = (rows) => {
-      const tot = rows.reduce((a, d) => a + d.total_krw, 0) || 1;
-      const o = {};
-      Object.keys(KV.exName).forEach((id) => {
-        o[id] = rows.reduce((a, d) => a + KV_ASSETS.reduce((x, s) => x + ((d.by[id] || {})[s] || 0), 0), 0) / tot * 100;
-      });
-      return o;
-    };
-    const now = shareOf(full.slice(-30)), prev = full.length >= 60 ? shareOf(full.slice(-60, -30)) : null;
-    const items = Object.keys(KV.exName).map((id) => ({ id, v: now[id], d: prev ? now[id] - prev[id] : null }))
-      .sort((a, b) => b.v - a.v);
-    const max = Math.max(...items.map((x) => x.v), 1);
-    el.innerHTML = items.map((x) => `<div class="bar-r">
-      <span class="bar-l">${esc(KV.exName[x.id])}</span>
-      <span class="bar-n">${x.v >= 1 ? x.v.toFixed(1) : "<1"}%${x.d != null ? `<span style="color:var(--dim)"> · 직전 30일 대비 ${signed(x.d, 1, "%p")}</span>` : ""}</span>
-      <span class="bar-t"><span class="bar-f" style="width:${(x.v / max * 100).toFixed(1)}%"></span></span>
-    </div>`).join("");
-    // 디지털엑스 수수료 무료 시행 전후 30일 비중
-    const ev = KV_EVENT;
-    const before = full.filter((d) => d.date < ev.date).slice(-30), after = full.filter((d) => d.date >= ev.date).slice(0, 30);
-    $("#kv-share-note").textContent = before.length >= 20 && after.length >= 20 && KV.exName[ev.ex]
-      ? `${KV.exName[ev.ex]} 비중: ${ev.label}(${ev.date}) 이전 30일 ${shareOf(before)[ev.ex].toFixed(1)}% → 이후 30일 ${shareOf(after)[ev.ex].toFixed(1)}%.`
-      : "";
-  }
-
-  // 요일·급증·프리미엄 관계를 데이터에서 계산해 몇 줄로 보여 준다
-  function renderKvFacts() {
-    const el = $("#kv-facts");
-    if (!el) return;
-    const full = kvFull();
-    const facts = [];
-    // 급증일: 직전 30일 평균의 2배 이상
-    const spikes = [];
-    for (let i = 30; i < full.length; i++) {
-      const avg = full.slice(i - 30, i).reduce((a, d) => a + d.total_krw, 0) / 30;
-      if (full[i].total_krw >= 2 * avg) spikes.push({ d: full[i], x: full[i].total_krw / avg });
-    }
-    const top = full.slice().sort((a, b) => b.total_krw - a.total_krw)[0];
-    if (top) facts.push(`관측 기간(${full.length}일) 최대는 <b>${esc(top.date)}</b> ₩${krwK(top.total_krw)}입니다.`);
-    facts.push(spikes.length
-      ? `직전 30일 평균의 2배를 넘은 날이 <b>${spikes.length}일</b> 있었고, 가장 최근은 ${esc(spikes[spikes.length - 1].d.date)}(${spikes[spikes.length - 1].x.toFixed(1)}배)입니다.`
-      : "직전 30일 평균의 2배를 넘은 날은 없었습니다.");
-    // 주말 대 평일(한국시간 일자 기준)
-    const dow = (d) => new Date(d + "T00:00:00Z").getUTCDay();
-    const wk = full.filter((d) => dow(d.date) % 6 !== 0), we = full.filter((d) => dow(d.date) % 6 === 0);
-    if (wk.length && we.length) {
-      const a = wk.reduce((x, d) => x + d.total_krw, 0) / wk.length, b = we.reduce((x, d) => x + d.total_krw, 0) / we.length;
-      facts.push(`주말 하루 평균은 평일의 <b>${(b / a * 100).toFixed(0)}%</b> 수준입니다(평일 ₩${krwK(a)} · 주말 ₩${krwK(b)}).`);
-    }
-    // USDT 김치프리미엄(절댓값)과의 상관
-    const ph = (PREM_HIST && PREM_HIST.points_usdt) || [];
-    const pm = {};
-    ph.forEach((q) => { pm[q.date] = Math.abs(q.premium_pct); });
-    const pairs = full.filter((d) => pm[d.date] != null).map((d) => [d.total_krw, pm[d.date]]);
-    if (pairs.length >= 60) {
-      const n = pairs.length, mx = pairs.reduce((a, p) => a + p[0], 0) / n, my = pairs.reduce((a, p) => a + p[1], 0) / n;
-      let sxy = 0, sxx = 0, syy = 0;
-      pairs.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; });
-      const r = sxy / Math.sqrt(sxx * syy);
-      const word = Math.abs(r) >= 0.5 ? "뚜렷한" : Math.abs(r) >= 0.3 ? "약한" : "거의 없는";
-      facts.push(`거래대금과 USDT 프리미엄 크기(절댓값)의 상관계수는 <b>${r.toFixed(2)}</b>(${n}일)로 ${word} 관계입니다. 프리미엄이 벌어질 때 원화↔테더 전환이 늘어나는지 보는 참고치이며 인과는 아닙니다.`);
-    }
-    el.innerHTML = facts.map((f) => `<li>${f}</li>`).join("");
-  }
-
-  // ── 감시목록 종목(JPYC 등)의 원화마켓 일별 거래 ─────────────────────
-  // krw_volume.json 의 watch_daily(국내 원화마켓에 상장된 감시목록 종목만). USDT·USDC 합계와 섞지 않는다.
-  const KVW_UNIT = { JPY: "1엔", KRW: "1원", USD: "1달러", EUR: "1유로" };
-  function renderKvWatch(w, share, snap) {
-    const box = $("#kvw");
-    if (!box) return;
-    const assets = Object.entries((w && w.assets) || {}).filter(([, a]) => a && (a.daily || []).length);
-    if (!assets.length) { box.hidden = true; return; }
-    box.hidden = false;
-    const exName = (KV.exName && Object.keys(KV.exName).length) ? KV.exName : {};
-    const rows = (snap && snap.watchlist && snap.watchlist.rows) || [];
-    // 소형 종목이라 억 단위 반올림(krwK)은 너무 거칠다 — 억은 소수 한 자리, 1억 미만은 만 원 단위
-    const krwS = (v) => v == null ? "—" : v <= 0 ? "0" : v >= 1e12 ? (v / 1e12).toFixed(2) + "조"
-      : v >= 1e8 ? (v / 1e8).toFixed(1) + "억" : v >= 1e4 ? Math.round(v / 1e4).toLocaleString("ko-KR") + "만" : Math.round(v) + "";
-    const krw = (v) => v == null ? "—" : "₩" + krwS(v);
-    const won = (v) => v == null ? "—" : v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + "원";
-    $("#kvw-body").innerHTML = assets.map(([sym], i) =>
-      `<div class="kvw-asset"><p class="kvw-lead" id="kvw-lead-${i}"></p>
-        <div id="chart-kvw-${i}" class="chart-plot"></div>
-        <div class="tablewrap"><table class="kvw-tbl" id="kvw-tbl-${i}"><caption class="sr">${esc(sym)} 최근 7일 원화마켓 거래</caption>
-          <thead><tr><th scope="col">날짜</th><th scope="col" class="num">거래대금</th><th scope="col" class="num">원화 종가</th></tr></thead>
-          <tbody></tbody></table></div></div>`).join("");
-    assets.forEach(([sym, a], i) => {
-      const m = a.summary || {};
-      const cur = a.peg_currency || "";
-      const exs = (a.exchanges || []).map((e) => exName[e] || e).join("·");
-      const sh = share && share.assets && share.assets[sym];
-      const wr = rows.find((r) => String(r.symbol || "").toUpperCase() === sym);
-      const parts = [];
-      parts.push(`<b>${esc(sym)}</b>(${esc(exs)} 원화마켓) — 최근 완결일 ${esc(m.last_full_date || "—")} 거래대금 <b>${krw(m.last_full_krw)}</b>`
-        + (m.avg30_krw != null ? `, 최근 ${Math.min(30, m.days || 0)}일 일평균 ${krw(m.avg30_krw)}` : "")
-        + (m.chg30_pct != null ? `(직전 30일 대비 ${signed(m.chg30_pct, 1, "%")})` : "") + "."
-        + (m.history_complete === false && m.first_date ? ` 일봉은 ${esc(m.first_date)}부터 ${m.days}일치입니다(그 전에는 거래 없음)` : "")
-        + (() => {
-          // 이력이 짧으면 차트는 최근 30일만 그리고, 그 앞(거래 시작 직후)은 평균만 문장으로 남긴다
-          const f = (a.daily || []).filter((d) => !d.partial);
-          if (m.history_complete !== false || f.length <= 30) return m.history_complete === false && m.first_date ? "." : "";
-          const early = f.slice(0, -30);
-          const avg = early.reduce((x, d) => x + d.krw, 0) / early.length;
-          return ` — 거래 시작 직후 ${early.length}일(${esc(early[0].date)}~${esc(early[early.length - 1].date)})은 일평균 ${krw(avg)}였습니다(차트는 최근 30일).`;
-        })());
-      if (sh && sh.share_pct != null)
-        parts.push(`최근 24시간 국내 원화마켓 거래는 전 세계 ${esc(sym)} 거래대금의 <b>${sh.share_pct.toFixed(1)}%</b>입니다.`);
-      if (m.close_dev_bp != null)
-        parts.push(`원화 종가 ${won(m.close_krw)}는 ${esc(KVW_UNIT[cur] || "1 " + cur)}의 원화 값(${won(m.krw_per_unit)}, ${esc(w.fx_date || "")} 기준환율)보다 `
-          + `${signed(m.close_dev_bp, 1)}bp 벗어나 있습니다`
-          + (m.close_dev_bp_ex_premium != null
-            ? `. 원화 호가에 섞인 국내 웃돈(같은 환율 기준 USDT 김치프리미엄 ${signed(m.usdt_premium_pct, 2, "%")})을 걷어내면 <b>${signed(m.close_dev_bp_ex_premium, 1)}bp</b>입니다`
-            : "")
-          + (wr && wr.dev_bp_local != null ? ` — 달러 가격을 거친 계기판 편차는 ${signed(wr.dev_bp_local, 1)}bp.` : "."));
-      $("#kvw-lead-" + i).innerHTML = parts.join(" ");
-      const full = (a.daily || []).filter((d) => !d.partial);
-      const cut = m.history_complete === false ? full.slice(-30) : full.slice(-90);
-      lineChart($("#chart-kvw-" + i), cut.map((d) => ({ t: kvToT(d.date), v: d.krw })), {
-        height: 110, hMin: 150, hMax: 220, color: "var(--accent)", label: `${sym} 원화마켓 일별 거래대금`,
-        interactive: true, fmt: (x) => krwS(x), empty: "표시할 일별 거래가 아직 없습니다.",
-        tipRows: (p) => {
-          const d = full.find((r) => r.date === isoDate(p.t));
-          const out = [[`${sym} 거래대금`, krw(p.v), "is-main"]];
-          if (d) Object.entries(d.close || {}).forEach(([e, c]) => out.push([`${exName[e] || e} 종가`, won(c), ""]));
-          return out;
-        },
-      });
-      $(`#kvw-tbl-${i} tbody`).innerHTML = full.slice(-7).reverse().map((d) => {
-        const closes = Object.values(d.close || {});
-        return `<tr><td>${esc(d.date)}</td><td class="num">${krw(d.krw)}</td><td class="num">${closes.length ? closes.map(won).join(" / ") : "—"}</td></tr>`;
-      }).join("");
-    });
-    const bad = Object.entries((w && w.status) || {}).filter(([, v]) => v !== "ok").map(([k]) => k);
-    $("#kvw-note").textContent = "원화 종가 편차 = 원화 종가 ÷ (그 통화 1단위의 원화 값) − 1. 원화 값은 중앙은행 기준환율(Frankfurter)의 달러 교차환율이라 "
-      + "종가와 시각이 달라 수십 bp 는 시차일 수 있습니다. 원화 호가에는 국내 시장 전체의 웃돈(김치프리미엄)이 섞이므로, 외화 페그 종목은 같은 환율로 잰 USDT 프리미엄을 걷어낸 값이 페그 판단에 더 가깝습니다. 상장 종목은 거래지원 목록(listings.json)을 따라 자동으로 바뀝니다."
-      + (bad.length ? ` 이번 수집 실패: ${bad.join(", ")}.` : "");
-  }
-
   // ── 디페그 사건 기록 ───────────────────────────────────────
   function renderDepeg(d) {
     if (!d || !((d.open || []).length || (d.closed || []).length)) return;
@@ -2458,47 +1993,16 @@
   // 원천이 브리지 이름 대신 컨트랙트 주소를 적은 경우(예: TON) 앞뒤만 보인다.
   const bridgeName = (b) => BRIDGE_KO[b] || (String(b).length > 24 ? `주소 ${String(b).slice(0, 6)}…${String(b).slice(-4)}` : b);
   const BRIDGE_DEFUNCT = new Set(["multichain"]);
-  const pct1 = (x) => (x == null ? "—" : (x * 100 >= 99.95 ? "100" : (x * 100).toFixed(1)) + "%");
+  // '발행 구조'의 발행 체인별 칸 아래 한 줄. 종목·체인별 자료는 data/bridges.json 에 그대로 쌓인다.
   function renderBridges(d) {
-    if (!d || !(d.chains || []).length) return;
-    $("#br-sec").hidden = false;
-    // 큰 체인만 표에 두고 작은 체인은 한 줄로 묶는다(전체는 아래 종목·체인별 상세).
-    const MAIN_MIN = 50e6;
-    const main = d.chains.filter((c) => c.bridged_usd >= MAIN_MIN);
-    const rest = d.chains.filter((c) => c.bridged_usd < MAIN_MIN);
-    $("#br-chain-tbl tbody").innerHTML = main.map((c) => `<tr>
-      <td>${esc(c.chain)}</td>
-      <td class="num">$${usd(c.bridged_usd)}</td>
-      <td class="num">${pct1(c.share)}</td>
-      <td>${(c.bridges || []).map((b) => `${esc(bridgeName(b.bridge))} <span class="att-sub-i">$${usd(b.usd)}</span>`).join("<br>")}</td>
-      <td>${[...new Set(c.assets || [])].map((x) => `<span class="tsym">${esc(x)}</span>`).join(" ")}</td>
-    </tr>`).join("") + (rest.length ? `<tr class="br-rest"><td>그 밖의 ${rest.length}개 체인</td>
-      <td class="num">$${usd(rest.reduce((a, c) => a + c.bridged_usd, 0))}</td><td class="num">—</td>
-      <td colspan="2"><span class="att-sub-i">체인당 $${usd(MAIN_MIN)} 미만 — 아래 ‘종목·체인별 상세’에 모두 있습니다</span></td></tr>` : "");
-    const rows = [];
-    (d.assets || []).forEach((a) => (a.rows || []).forEach((r) => rows.push({ ...r, symbol: a.symbol, fresh: a.fresh })));
-    rows.sort((x, y) => y.bridged_usd - x.bridged_usd);
-    $("#br-tbl tbody").innerHTML = rows.map((r) => `<tr>
-      <td><span class="tsym">${esc(r.symbol)}</span>${r.fresh === false ? ' <span class="att-sub-i">전날 값</span>' : ""}</td>
-      <td>${esc(r.chain)}</td>
-      <td class="num">$${usd(r.bridged_usd)}</td>
-      <td class="num">${pct1(r.share)}</td>
-      <td>${(r.bridges || []).map((b) => `${esc(bridgeName(b.bridge))} ← ${esc(b.from)} <span class="att-sub-i">$${usd(b.usd)}</span>`).join("<br>")}${r.bridges_more ? `<br><span class="att-sub-i">외 ${r.bridges_more}건</span>` : ""}</td>
-    </tr>`).join("");
-    const tot = d.chains.reduce((a, c) => a + c.bridged_usd, 0);
-    const top = d.chains[0];
-    const full = d.chains.filter((c) => c.share != null && c.share >= 0.99).map((c) => c.chain);
-    setLead("br", `발행잔액 상위 종목 가운데 다른 체인에서 브리지로 들어온 스테이블코인은 ${bold("$" + usd(tot))}입니다. 가장 큰 곳은 ${bold(top.chain)}로 ${bold("$" + usd(top.bridged_usd))}이며 대부분 ${esc(bridgeName((top.bridges[0] || {}).bridge || ""))} 몫입니다.`
-      + (full.length ? ` 해당 종목 유통량 거의 전부가 브리지 몫인 체인은 ${bold(full.length + "곳")}(${full.slice(0, 4).map(esc).join("·")} 등)입니다.` : ""));
+    const el = $("#br-line");
+    if (!el || !d || !(d.chains || []).length) return;
+    const tot = d.chains.reduce((a, c) => a + c.bridged_usd, 0), top = d.chains[0];
     const dead = d.chains.flatMap((c) => (c.bridges || []).filter((b) => BRIDGE_DEFUNCT.has(b.bridge)).map((b) => ({ chain: c.chain, usd: b.usd })));
-    if (dead.length) {
-      $("#lead-br").innerHTML += ` 운영이 중단된 브리지(Multichain) 몫 ${dead.map((x) => `${bold(x.chain)} ${bold("$" + usd(x.usd))}`).join("·")}이 원천 유통량에 아직 남아 있습니다 — 실제로는 상환이 어려울 수 있는 물량입니다.`;
-    }
-    const m = d.meta || {};
-    $("#br-note").textContent = `${m.rule || ""} 기준 ${m.date || "—"}(UTC, 하루 1번).`
-      + (m.carried && m.carried.length ? ` 오늘 받지 못해 전날 값을 쓴 종목: ${m.carried.join(", ")}.` : "")
-      + (m.negative_entries ? ` 원천에 음수로 기록된 브리지 항목 ${m.negative_entries}건은 합계에서 뺐습니다.` : "")
-      + " ‘출처 미상’은 원천이 브리지를 특정하지 못한 몫입니다. 원천이 추적하지 않는 브리지·랩핑 토큰은 빠져 있습니다.";
+    el.innerHTML = `이 가운데 다른 체인에서 브리지로 들어온 몫은 상위 20종 기준 ${bold("$" + usd(tot))}이고, ${esc(top.chain)}가 $${usd(top.bridged_usd)}로 가장 큽니다`
+      + `(대부분 ${esc(bridgeName((top.bridges[0] || {}).bridge || ""))}). 발행사가 아니라 브리지 운영자를 믿어야 하는 물량입니다.`
+      + (dead.length ? ` 운영이 중단된 브리지(Multichain) 몫 ${dead.map((x) => `${esc(x.chain)} $${usd(x.usd)}`).join("·")}이 원천 유통량에 남아 있습니다.` : "");
+    el.hidden = false;
   }
 
   function renderRegulatory(r) {
@@ -2516,7 +2020,8 @@
         + (rv.non_eligible.length ? `<span class="att-sub">비적격: ${rv.non_eligible.filter((n) => n.pct >= 0.1).map((n) => esc(n.label) + " " + n.pct + "%").join(", ")}</span>` : "")
         + `<span class="att-sub">${esc(rv.as_of)} 보고서</span>` : (x.disclosure && x.disclosure.cadence ? '<span class="att-sub">구성 미입력</span>' : "—");
       const d = x.disclosure;
-      const disc = !d ? "—" : d.none_reason ? `<span class="att-sub">${esc(d.none_reason)}</span>`
+      const disc = !d ? "—" : d.none_reason
+        ? `<span class="att-gap-k gap--${esc(d.kind)}">${esc(GAP_KO[d.kind] || "보고서 없음")}</span><span class="att-sub">${esc(d.none_reason)}${safe(d.url) ? ` <a href="${esc(d.url)}" rel="noopener">공시 보기</a>` : ""}</span>`
         : `${esc(d.cadence || "")} · ${esc(d.type || "")}<span class="att-sub">${esc(d.attestor || "")} · 기준일 ${esc(d.as_of || "")}</span>`;
       const kr = x.kr_regime ? `<span class="att-sub">국내 인가 ${esc(x.kr_regime.license || "—")} · 준비금 ${esc(x.kr_regime.reserve_bank || "—")}</span>` : "";
       return `<tr>
@@ -2684,16 +2189,6 @@
       + (FX_KRW ? `원화는 ${FX_DATE} 기준환율(1달러 ${Math.round(FX_KRW).toLocaleString()}원)로 환산한 참고값입니다. ` : "")
       + "보고서는 특정 시점의 준비금 확인이지 회계감사가 아닙니다. 드리프트는 보고 이후 성장도 포함하므로 그 자체로 부실을 뜻하지 않습니다. " + (a.meta.maintenance_note || "");
 
-    const gaps = a.not_covered || [];
-    const gw = $("#attest-gaps-wrap");
-    if (gw) {
-      gw.hidden = !gaps.length;
-      $("#attest-gaps").innerHTML = gaps.map((g) => `<li>
-        <span class="att-gap-k gap--${esc(g.kind)}">${esc(GAP_KO[g.kind] || g.kind)}</span>
-        <span><b class="tsym">${esc(g.symbol)}</b> <span class="tname">${esc(g.issuer || "")}</span> — ${esc(g.reason || "")}
-        ${g.source_url ? ` <a href="${esc(g.source_url)}" rel="noopener">공시 보기</a>` : ""}</span></li>`).join("");
-    }
-
     const fresh = a.entries.filter((e) => e.days_since < e.watch_days).length;
     const pending = a.entries.filter(attPending);
     const stale = a.entries.filter((e) => e.days_since >= e.watch_days && !attPending(e));
@@ -2805,63 +2300,6 @@
       + "참고: 2023년 3월 Circle 은 준비금 약 400억 달러 중 33억 달러가 파산한 은행에 묶이자 USDC 가 일시 $0.87까지 떨어졌습니다 — 준비금 총액보다 '바로 쓸 수 있는 부분'이 방어선입니다.";
   }
 
-  // ── 최근 30일 온체인 이체 건수 ─────────────────────────
-  function renderOnchainTx(o) {
-    if (!o || !(o.rows || []).length) return;
-    $("#otx-sec").hidden = false;
-    const CH = { Ethereum: "이더리움", Tron: "트론", Avalanche: "아발란체" };
-    const cnt = (n) => n == null ? "—" : n >= 1e8 ? (n / 1e8).toFixed(1) + "억" : n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + "만" : n.toLocaleString();
-    const spark = (d) => {
-      if (!d || d.length < 2) return "";
-      const v = d.map((x) => x[1]), mx = Math.max(...v) || 1, mn = Math.min(...v);
-      const pts = v.map((y, i) => `${(i / (v.length - 1) * 100).toFixed(1)},${(22 - (y - mn) / ((mx - mn) || 1) * 20).toFixed(1)}`).join(" ");
-      return `<svg class="otx-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>`;
-    };
-    const shareCell = (r) => {
-      if (r.chain_share_pct == null) {
-        return r.chain_share_lt != null
-          ? `<td class="num t-watch" title="${esc(`발행량 상위 6개 체인에 들지 않음 — ${r.chain_share_lt}% 미만`)}">&lt;${r.chain_share_lt}%</td>`
-          : `<td class="num"><span class="sig-dim">—</span></td>`;
-      }
-      const low = r.chain_share_pct < 50;
-      const tip = `발행량 중 ${CH[r.chain] || r.chain} 비중 ${r.chain_share_pct}%`
-        + ((r.other_chains || []).length ? ` · 세지 못한 체인: ${r.other_chains.join(", ")}` : "");
-      return `<td class="num${low ? " t-watch" : ""}" title="${esc(tip)}">${r.chain_share_pct >= 99.5 ? "≈100" : r.chain_share_pct.toFixed(r.chain_share_pct < 10 ? 1 : 0)}%</td>`;
-    };
-    $("#otx-tbl tbody").innerHTML = o.rows.map((r) => `<tr${r.complete === false ? ' class="otx-partial"' : ""}>
-      <td><span class="tsym">${esc(r.symbol)}</span>${r.source && /Etherscan/.test(r.source)
-        ? `<span class="otx-src" title="Coin Metrics 무료 범위 밖이라 Etherscan 로그를 직접 세었습니다(이더리움 몫만)">직접 집계</span>` : ""}${r.complete === false
-        ? `<span class="otx-src t-watch" title="${esc(`처음 30일치를 채우는 중 — 지금은 ${r.days}일(${r.from}~${r.to})만 셌습니다`)}">${r.days}일만</span>` : ""}</td>
-      <td>${esc(CH[r.chain] || r.chain)}</td>
-      <td class="num" title="${r.tx_30d.toLocaleString()}건 (${esc(r.from)} ~ ${esc(r.to)})">${cnt(r.tx_30d)}건</td>
-      <td class="num" title="${(r.tx_avg || 0).toLocaleString()}건">${cnt(r.tx_avg)}</td>
-      <td class="num">${r.chg_pct == null ? "—" : chgTxt(r.chg_pct)}</td>
-      <td class="num"${r.active_avg != null ? ` title="${r.active_avg.toLocaleString()}개"` : ""}>${r.active_avg == null ? "—" : cnt(r.active_avg)}</td>
-      ${shareCell(r)}
-      <td title="최소 ${Math.min(...r.daily.map((x) => x[1])).toLocaleString()} · 최대 ${Math.max(...r.daily.map((x) => x[1])).toLocaleString()}">${spark(r.daily)}</td>
-    </tr>`).join("");
-    tipify($("#otx-tbl"));
-    const m = o.meta || {}, t = o.totals || {};
-    const top = o.rows[0];
-    const usdt = (t.by_symbol || {}).USDT, all = t.tx_30d;
-    setLead("otx", `최근 ${m.window_days || 30}일 ${esc((m.chains_covered || []).map((c) => CH[c] || c).join("·"))}에서 스테이블코인 이체가 ${bold(cnt(all) + "건")} 기록됐습니다.`
-      + (top ? ` 가장 많은 곳은 ${bold(esc(top.symbol) + " " + esc(CH[top.chain] || top.chain))}(${cnt(top.tx_30d)}건)` : "")
-      + (usdt && all ? `이고, USDT 가 전체의 ${Math.round(usdt / all * 100)}%입니다.` : "입니다."));
-    const lim = m.not_covered || [];
-    const partial = o.rows.filter((r) => (r.chain_share_pct != null && r.chain_share_pct < 50) || r.chain_share_lt != null);
-    const lw = $("#otx-limits");
-    if (lw) {
-      lw.hidden = !lim.length;
-      $("#otx-limits-list").innerHTML = lim.map((x) => `<li><b class="tsym">${esc(x.symbol)}</b> — ${esc(x.missing)}</li>`).join("")
-        + `<li>‘이 체인 비중’이 50% 미만인 줄(${partial.map((r) => esc(r.symbol) + " " + esc(CH[r.chain] || r.chain)).join("·") || "없음"})은 그 종목 이체의 일부만 보여 줍니다. 종목끼리 건수를 비교할 때 주의하세요.</li>`
-        + `<li>USDS·USD1·USDG·RLUSD 는 Coin Metrics 무료 범위 밖이라 Etherscan 로그를 직접 세었습니다(‘직접 집계’ 표시). 활동 주소 수와 전 30일 대비는 없습니다.</li>`;
-    }
-    const bad = Object.entries(m.status || {}).filter(([, v]) => v !== "ok").map(([k, v]) => `${k}(${v})`);
-    $("#otx-note").textContent = `출처: ${m.source || "Coin Metrics"}. ${m.note || ""} `
-      + `범위 밖 체인: ${(m.chains_missing || []).join("·")} — 솔라나·BNB 등의 이체는 빠져 있어 전체 이체 건수보다 작습니다.`
-      + (bad.length ? ` 이번 수집에서 받지 못한 항목: ${bad.join(", ")}.` : "");
-  }
-
   // ── 오늘의 뉴스 요약 ─────────────────────
   // site/digest/news_digest.json — 매일 점검이 써서 PR 로 들어온다.
   function renderDigest(g) {
@@ -2945,7 +2383,6 @@
   // 60초마다 다시 쓰게 하고, 브라우저는 같은 출처(same-origin)인 그 JSON을
   // 60초마다 재요청한다. CORS 문제 자체가 없고, live_loop.py 가 꺼져 있으면
   // 자동으로 "정적" 표시로 돌아간다.
-  const LIVE_FRESH_SEC = 90; // live_loop.py 주기(60초)보다 여유를 둔 판정 기준
 
   async function liveTick() {
     try {
@@ -2953,19 +2390,19 @@
       if (!r.ok) throw new Error("premium.json " + r.status);
       const p = await r.json();
       renderPremium(p, null); // 수치만 갱신. 시계열 차트는 다시 그리지 않는다.
-
-      const ageSec = (Date.now() - new Date(p.meta.generated_at).getTime()) / 1000;
-      const isLive = ageSec < LIVE_FRESH_SEC;
-      $("#pm-live-dot")?.classList.toggle("live-on", isLive);
-      $("#pm-updated").textContent = isLive
-        ? "실시간 갱신 중 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-        : `정적 값 · 기준시각 ${fmtTime(p.meta.generated_at)} (live_loop.py 미실행)`;
     } catch (e) {
       console.info("프리미엄 재조회 실패:", e.message || e);
     }
   }
 
   // ── 탭 전환 ─────────────────────────────────────────────
+  const TAB_ALIAS = { premium: { tab: "kr", target: "premium-sec" }, flow: { tab: "kr", target: "kr-sec" } };
+  let TAB_JUMP = null; // 옛 주소로 들어왔을 때 내려갈 절. 데이터를 다 그린 뒤(boot 끝) 한 번 내려간다.
+  function tabJump() {
+    const el = TAB_JUMP && document.getElementById(TAB_JUMP);
+    TAB_JUMP = null;
+    if (el && !el.hidden) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+  }
   function initTabs() {
     // hidden 이 붙은 탭(예: 2026-12-04 숨긴 뉴스 탭)은 전환·주소(#news)·화살표 이동 대상에서 뺀다.
     const tabs = Array.from(document.querySelectorAll(".tab-btn")).filter((t) => !t.hidden);
@@ -3019,9 +2456,11 @@
       }
     };
 
-    // 주소의 #premium 같은 꼬리로 첫 탭을 고른다.
+    // 주소의 #peg 같은 꼬리로 첫 탭을 고른다. 2026-12-24 '국내 시장'으로 합친 두 탭의 옛 주소도 받는다.
     const fromHash = () => {
-      const h = decodeURIComponent((location.hash || "").slice(1));
+      let h = decodeURIComponent((location.hash || "").slice(1));
+      TAB_JUMP = TAB_ALIAS[h] ? TAB_ALIAS[h].target : null;
+      if (TAB_ALIAS[h]) h = TAB_ALIAS[h].tab;
       const i = tabs.findIndex((t) => t.id === "tab-" + h);
       return i;
     };
@@ -3030,6 +2469,7 @@
     addEventListener("hashchange", () => {
       const i = fromHash();
       if (i >= 0) activate(i, false, false);
+      tabJump();
     });
     requestAnimationFrame(paintFade);
 
@@ -3150,141 +2590,6 @@
     if (t && t.classList && t.classList.contains("ex-img")) t.remove();
   }, true);
 
-  // ── 국내 거래소 입출금·출금 수수료 ────────────────────────
-  // data/wallet.json(etl/fetch_wallet.py). 코인원·빗썸·디지털엑스 공개 API, 업비트·고팍스는 미수집.
-  // 막힌 사실과 처음 확인한 시각만 적는다(사유·적법성 판단 없음). 처음 한 달은 상단 신호를 띄우지 않는다.
-  const WL_SIDE = { deposit: "입금", withdraw: "출금" };
-  // 'MM-DD HH:mm'(한국시간)
-  const wlTime = (iso) => {
-    const d = new Date(iso);
-    return isNaN(d) ? "—" : d.toLocaleString("sv-SE", { timeZone: "Asia/Seoul", hour12: false }).slice(5, 16);
-  };
-  const wlNum = (n) => (n == null ? "—" : n >= 100 ? Math.round(n).toLocaleString("ko-KR")
-    : String(+n.toFixed(n >= 1 ? 2 : 4)));
-  const wlHours = (h) => (h == null ? "" : h < 1 ? "1시간 안" : h < 48 ? `${Math.round(h)}시간` : `${Math.round(h / 24)}일`);
-  function wlSince(iso, basis, now) {
-    if (!iso) return "";
-    if (basis === "first_seen") return `첫 수집(${wlTime(iso)}) 때 이미 막혀 있음 · 시작 시각 모름`;
-    const h = (new Date(now) - new Date(iso)) / 3600000;
-    return `${wlTime(iso)}부터${isFinite(h) && h >= 1 ? ` · ${wlHours(h)}째` : ""}`;
-  }
-  function wlDot(side, st, part) {
-    const cls = st === "closed" ? "is-closed" : part ? "is-part" : st === "open" ? "is-open" : "is-unk";
-    const ko = st === "closed" ? "막힘" : part ? "일부 네트워크 막힘" : st === "open" ? "가능" : "알 수 없음";
-    return `<i class="wl-d ${cls}" aria-label="${WL_SIDE[side]} ${ko}">${side === "deposit" ? "입" : "출"}</i>`;
-  }
-  function renderWallet(W) {
-    const sec = $("#wl-sec");
-    if (!sec || !W || !W.assets) return;
-    const meta = W.meta || {};
-    const exs = meta.exchanges || [];
-    const exName = (id) => (exs.find((e) => e.id === id) || {}).name || EX_NAME[id] || id;
-    const now = meta.generated_at;
-    const syms = Object.keys(W.assets);
-    const listed = (sym, id) => !!(LISTINGS && LISTINGS.assets && LISTINGS.assets[sym]
-      && LISTINGS.assets[sym].exchanges[id]);
-    const visible = syms;
-    if (!visible.length) return;
-
-    // 지금 막힌 곳
-    const halts = W.halts || [];
-    $("#wl-halts-n").textContent = halts.length ? `${halts.length}건` : "없음";
-    $("#wl-halts").innerHTML = halts.length ? halts.map((h) => `<li class="wl-h">
-        <span class="wl-h-k">${WL_SIDE[h.side]} 막힘</span>
-        <span class="wl-h-t"><b>${esc(exName(h.exchange))} ${esc(h.symbol)}</b>${h.net ? ` <span class="wl-net">${esc(h.net)} 네트워크</span>` : ""}${
-          (h.open_nets || []).length ? ` <span class="wl-net">(${esc(h.open_nets.join("·"))} 네트워크는 열림)</span>` : ""}</span>
-        <span class="wl-h-d">${esc(wlSince(h.since, h.since_basis, now))}</span></li>`).join("")
-      : `<li class="wl-h wl-h--none">수집한 거래소에서 지금 막힌 입출금은 없습니다.</li>`;
-
-    // 표: 행 = 종목, 열 = 수집하는 거래소(국내 5곳 순서). 미수집 거래소(업비트·고팍스)는 빈 열 대신 표 위 한 줄로.
-    const cols = exs.filter((e) => e.status !== "not_collected");
-    const ncTxt = exs.filter((e) => e.status === "not_collected")
-      .map((e) => `${e.name}(${e.id === "upbit" ? "인증키가 필요해" : "공개 API 응답 거부로"} 미수집)`).join(" · ");
-    $("#wl-nc").textContent = ncTxt ? `표에 없는 곳: ${ncTxt}` : "";
-    $("#wl-nc").hidden = !ncTxt;
-    $("#wl-head").innerHTML = `<tr><th scope="col">종목</th>${cols.map((e) => {
-      const sub = e.status === "not_collected" ? "미수집" : e.status === "fail" ? "이번 수집 실패" : e.has_fee ? "상태·수수료" : "상태만";
-      const halt = e.service_halt ? ` · 거래 중단(${esc(String(e.service_halt.since || "").slice(5, 10))}~)` : "";
-      const tip = e.status === "not_collected" ? e.note : e.status === "fail" ? `이번 회차 실패(${e.error || ""}) — 직전 값 ${e.fetched_at ? fmtTime(e.fetched_at) : ""}`
-        : e.has_fee ? "입출금 상태와 출금 수수료·최소 출금량을 공개합니다." : "입출금 상태만 공개합니다(수수료는 공개 API 에 없음).";
-      return `<th scope="col" class="wl-th${e.status !== "ok" ? " is-off" : ""}"><span class="wl-th-in" data-tip="${esc(tip)}" tabindex="0">${
-        EX[e.id] ? exBadge(EX[e.id], null) : ""}<span><b>${esc(e.name)}</b><small>${esc(sub)}${halt}</small></span></span></th>`;
-    }).join("")}</tr>`;
-
-    $("#wl-body").innerHTML = visible.map((sym) => {
-      const by = W.assets[sym] || {};
-      const cells = cols.map((e) => {
-        const r = by[e.id];
-        if (!r) {
-          if (e.status === "not_collected" && listed(sym, e.id)) return `<td class="wl-c wl-c--na"><span class="wl-na">미수집</span></td>`;
-          return `<td class="wl-c wl-c--none" aria-label="거래지원 없음 또는 자료 없음"><span class="wl-none">·</span></td>`;
-        }
-        const nets = r.networks || [];
-        const part = (side) => r[side] === "open" && nets.some((n) => n[side] === "closed");
-        const netTxt = nets.map((n) => `${n.net}: 입금 ${n.deposit === "open" ? "가능" : n.deposit === "closed" ? "막힘" : "?"}, 출금 ${
-          n.withdraw === "open" ? "가능" : n.withdraw === "closed" ? "막힘" : "?"}${n.fee != null ? `, 수수료 ${wlNum(n.fee)}` : ""}${n.min != null ? `, 최소 ${wlNum(n.min)}` : ""}`).join("\n");
-        const sinceTxt = ["deposit", "withdraw"].filter((s) => r[s] === "closed")
-          .map((s) => `${WL_SIDE[s]} 막힘: ${wlSince(r[`${s}_since`], r[`${s}_since_basis`], now)}`).join("\n");
-        const tip = `${e.name} ${sym}`
-          + ["deposit", "withdraw"].map((s) => `${s === "deposit" ? "\n" : " · "}${WL_SIDE[s]} ${r[s] === "open" ? (part(s) ? "가능(일부 네트워크 막힘)" : "가능")
-            : r[s] === "closed" ? "막힘" : `알 수 없음(${(r.raw && r.raw[s]) || "값 없음"})`}`).join("")
-          + (sinceTxt ? `\n${sinceTxt}` : "")
-          + (r.fee != null ? `\n출금 수수료 ${wlNum(r.fee)} ${sym}${r.fee_net ? `(${r.fee_net})` : ""}${r.fee_krw != null ? ` ≈ ${r.fee_krw.toLocaleString("ko-KR")}원` : ""}` : "\n출금 수수료: 공개 자료 없음")
-          + (r.min != null ? ` · 최소 출금 ${wlNum(r.min)}` : "")
-          + (netTxt ? `\n네트워크별\n${netTxt}` : "")
-          + (r.stale ? `\n이번 회차 수집 실패 — 직전 값` : "");
-        const fee = r.fee != null ? `<span class="wl-fee"><b>${esc(wlNum(r.fee))}</b>${r.fee_net && nets.length > 1 ? `<small>${esc(r.fee_net)}</small>` : ""}${
-          r.fee_krw != null ? ` <span class="wl-krw">≈${esc(r.fee_krw.toLocaleString("ko-KR"))}원</span>` : ""}</span>${
-          r.min != null ? `<span class="wl-min">최소 ${esc(wlNum(r.min))}</span>` : ""}` : "";
-        const bad = r.deposit === "closed" || r.withdraw === "closed";
-        return `<td class="wl-c${bad ? " is-bad" : ""}${r.stale ? " is-stale" : ""}"><span class="wl-cell" tabindex="0" data-tip="${esc(tip)}">
-          <span class="wl-st">${wlDot("deposit", r.deposit, part("deposit"))}${wlDot("withdraw", r.withdraw, part("withdraw"))}</span>${fee}</span></td>`;
-      }).join("");
-      return `<tr><th scope="row" class="tsym">${esc(sym)}</th>${cells}</tr>`;
-    }).join("");
-
-    // 최근 변화(수집이 확인한 시각 기준)
-    const ev = (W.events || []).slice(0, 12);
-    $("#wl-events-wrap").hidden = !ev.length;
-    $("#wl-events").innerHTML = ev.map((x) => `<li class="kr-ev wl-ev--${x.to}">
-      <span class="kr-ev-d">${esc(wlTime(x.t))}</span>
-      <span class="kr-ev-k">${x.to === "closed" ? "막힘" : "풀림"}</span>
-      <span>${esc(exName(x.exchange))} ${esc(x.symbol)}${x.net ? ` ${esc(x.net)} 네트워크` : ""} ${WL_SIDE[x.side]}${
-        x.to === "open" && x.closed_hours != null ? ` <span class="sig-dim">(${x.closed_since_basis === "first_seen" ? "최소 " : ""}${esc(wlHours(x.closed_hours))} 만)</span>` : ""}</span></li>`).join("");
-
-    // 핵심 문장: 막힌 곳 수, USDT·USDC 출금, 수집한 곳 중 USDT 출금 수수료 최저
-    const coinHalts = halts.filter((h) => !h.net);
-    const major = coinHalts.filter((h) => h.symbol === "USDT" || h.symbol === "USDC");
-    const usdtFees = Object.entries(W.assets.USDT || {}).filter(([, r]) => r.fee != null && r.withdraw === "open")
-      .sort((a, b) => (a[1].fee_krw ?? a[1].fee) - (b[1].fee_krw ?? b[1].fee));
-    const lo = usdtFees[0], hi = usdtFees[usdtFees.length - 1];
-    const netOnly = halts.length - coinHalts.length;
-    const nOk = exs.filter((e) => e.status === "ok").length;
-    setLead("wl",
-      (coinHalts.length
-        ? `수집한 ${bold(nOk + "곳")}에서 지금 입금이나 출금이 막힌 곳은 ${bold(coinHalts.length + "건")}입니다.`
-          + (netOnly ? ` 일부 네트워크만 막힌 곳도 ${netOnly}건 있습니다.` : "")
-        : netOnly ? `수집한 ${bold(nOk + "곳")}에서 종목 전체가 막힌 곳은 없고, 일부 네트워크만 막힌 곳이 ${bold(netOnly + "건")}입니다.`
-          : `수집한 ${bold(nOk + "곳")}에서 지금 막힌 입출금은 없습니다.`)
-      + (major.length ? ` USDT·USDC 가운데 ${major.map((h) => bold(`${exName(h.exchange)} ${h.symbol} ${WL_SIDE[h.side]}`)).join(", ")}이 막혀 있습니다.`
-        : coinHalts.length ? " USDT·USDC 는 종목 전체가 막힌 곳이 없습니다." : "")
-      + (lo && hi && lo !== hi ? ` USDT 출금 수수료는 ${esc(exName(lo[0]))} ${bold(wlNum(lo[1].fee) + " USDT")}${lo[1].fee_net && (lo[1].networks || []).length > 1 ? `(${esc(lo[1].fee_net)})` : ""}부터 ${
-        esc(exName(hi[0]))} ${bold(wlNum(hi[1].fee) + " USDT")}${hi[1].fee_net && (hi[1].networks || []).length > 1 ? `(${esc(hi[1].fee_net)})` : ""}까지입니다.` : ""));
-
-    const ok = exs.filter((e) => e.status === "ok").map((e) => e.name);
-    const fail = exs.filter((e) => e.status === "fail").map((e) => e.name);
-    const nc = exs.filter((e) => e.status === "not_collected");
-    $("#wl-basis").textContent =
-      `출처: ${ok.concat(fail).join("·")} 공개 API · 기준 ${fmtTime(now)}`
-      + (fail.length ? ` · 이번 수집 실패: ${fail.join("·")} — 직전 값 흐리게 표시` : "")
-      + nc.map((e) => ` · ${e.name}: ${e.note}`).join("")
-      + `. 막힌 시각은 이 수집이 처음 확인한 때라 실제보다 늦을 수 있습니다(수집 간격 ${meta.interval_hours || 2}시간, 예약이 밀리면 더 깁니다). `
-      + `‘첫 수집 때 이미 막혀 있음’은 이 표의 첫 수집(${meta.started_at ? fmtTime(meta.started_at) : "—"}) 때 이미 막혀 있던 곳으로, 언제부터인지 모릅니다. `
-      + `원화 환산: ${meta.krw_basis || "—"}(달러가 아닌 종목은 환산하지 않음). 빗썸은 수수료를 공개 API 로 내지 않아 상태만 적습니다. `
-      + (meta.record_only_until ? `${meta.record_only_until}까지는 평소 중단 빈도를 보려고 기록만 하며, 맨 위 ‘오늘의 주요 신호’에는 올리지 않습니다.` : "");
-    sec.hidden = false;
-  }
-
   function renderListings(L, snap) {
     LISTINGS = L;
     const exs = (L.meta && L.meta.exchanges) || [];
@@ -3364,19 +2669,19 @@
       // 같은 종목의 국내 원화 가격 이탈(USDT 대비)이 관측선을 넘었으면 한 줄에 합친다(신호 칸 5개 절약)
       const px = KRW_SHARE && KRW_SHARE.assets && KRW_SHARE.assets[sym];
       const pxHit = px && (px.rel_grade === "watch" || px.rel_grade === "breach");
-      sig.push({ sev: pxHit && px.rel_grade === "breach" ? "breach" : "watch", tab: "issuance", target: "kr-sec", label: "국내 유의종목 지정",
+      sig.push({ sev: pxHit && px.rel_grade === "breach" ? "breach" : "watch", tab: "kr", target: "kr-sec", label: "국내 유의종목 지정",
         html: `${esc((mcapOf[sym] || {}).symbol || sym)} 국내 유의종목 — ${list.map(([id]) => esc(EX_NAME[id] || id)).join("·")}`
           + (dg ? ` ${bold(String(dg.since || "").slice(5, 10) + "~")}${dg.deposit_halted ? " · 입금 중단" : ""}${dg.review_until ? ` · 검토 ~${esc(dg.review_until.slice(5))}` : ""}` : "")
           + (pxHit ? ` · 원화 가격 USDT 대비 ${bold((px.rel_usdt_pct > 0 ? "+" : "") + px.rel_usdt_pct.toFixed(Math.abs(px.rel_usdt_pct) >= 100 ? 0 : 1) + "%")}` : "")
           + (dg && dg.source ? ` <span class="sig-dim">· 출처 ${esc(dg.source.split(" — ")[0])}</span>` : "") });
     });
-    if (nD) sig.push({ sev: "watch", tab: "issuance", target: "kr-sec", label: "국내 거래지원 종료",
+    if (nD) sig.push({ sev: "watch", tab: "kr", target: "kr-sec", label: "국내 거래지원 종료",
       html: `최근 7일 국내 거래지원 종료 ${bold(nD + "건")} — ${recent.filter((e) => e.kind === "delisted").slice(0, 3)
         .map((e) => esc(`${EX_NAME[e.exchange] || e.exchange} ${e.symbol}`)).join(", ")}` });
-    if (nL) sig.push({ sev: "info", tab: "issuance", target: "kr-sec", label: "국내 거래지원 시작",
+    if (nL) sig.push({ sev: "info", tab: "kr", target: "kr-sec", label: "국내 거래지원 시작",
       html: `최근 7일 국내 거래지원 시작 ${bold(nL + "건")} — ${recent.filter((e) => e.kind === "listed").slice(0, 3)
         .map((e) => esc(`${EX_NAME[e.exchange] || e.exchange} ${e.symbol}`)).join(", ")}` });
-    haltEx.forEach((e) => sig.push({ sev: "watch", tab: "issuance", target: "kr-sec", label: "국내 거래소 거래 중단",
+    haltEx.forEach((e) => sig.push({ sev: "watch", tab: "kr", target: "kr-sec", label: "국내 거래소 거래 중단",
       html: `${esc(e.name)} 매매·출금 중단 ${bold(haltSince(e) + "~")} — 재개 ${esc(e.service_halt.resume || "미정")}`
         + `${(e.service_halt.sources || [])[0] ? ` <span class="sig-dim">· 출처 ${esc(e.service_halt.sources[0].name)}</span>` : ""}` }));
     putSignals("listings", sig);
@@ -3542,7 +2847,7 @@
       const r = await fetch("data/bridges.json", { cache: "no-cache" });
       if (r.ok) renderBridges(await r.json());
     } catch (e) {
-      console.info("bridges.json 없음 — 브리지 의존도 생략");
+      console.info("bridges.json 없음 — 브리지 몫 한 줄 생략");
     }
     try {
       const r = await fetch("data/regulatory.json", { cache: "no-cache" });
@@ -3557,12 +2862,12 @@
       console.info("depeg_events.json 없음 — 디페그 사건 기록 생략");
     }
 
-    // 동결 데이터는 Etherscan 키가 있을 때만 생성된다. 없으면 섹션을 숨긴 채 넘어간다.
+    // 동결 데이터는 Etherscan 키가 있을 때만 생성된다. 없으면 신호 없이 넘어간다.
     try {
       const r = await fetch("data/freeze.json", { cache: "no-cache" });
-      if (r.ok) renderFreeze(await r.json());
+      if (r.ok) renderBigFreeze(await r.json(), snap);
     } catch (e) {
-      console.info("freeze.json 없음 — 동결 섹션 생략");
+      console.info("freeze.json 없음 — 큰 동결 신호 생략");
     }
 
     // 김치프리미엄은 키 없이 항상 생성된다.
@@ -3578,17 +2883,16 @@
     }
 
 
-    // 원화마켓 스테이블코인 거래대금
+    // 국내 원화마켓 24시간 거래대금·가격(종목별 현황의 '국내 거래소' 칸과 원화 가격 이탈 신호).
+    // 일별 거래대금 차트는 2026-12-24 네이선 결정으로 뺐다. 이력(daily·watch_daily)은 같은 파일에 계속 쌓인다.
     try {
       const r = await fetch("data/krw_volume.json", { cache: "no-cache" });
       if (r.ok) {
         const kvj = await r.json();
         KRW_SHARE = kvj.share24h || null; // 표의 '국내 거래소' 칸은 아래 거래지원 목록을 읽은 뒤 다시 그린다
-        renderKrwVolume(kvj, snap.watchlist && snap.watchlist.meta && snap.watchlist.meta.fx_rates && snap.watchlist.meta.fx_rates.KRW);
-        renderKvWatch(kvj.watch_daily, kvj.share24h, snap);
       }
     } catch (e) {
-      console.info("krw_volume.json 없음 — 원화 거래대금 생략");
+      console.info("krw_volume.json 없음 — 국내 24시간 거래대금 생략");
     }
 
     // 국내 거래소 거래지원 현황
@@ -3597,22 +2901,6 @@
       if (r.ok) renderListings(await r.json(), snap);
     } catch (e) {
       console.info("listings.json 없음 — 국내 거래지원 표시 생략");
-    }
-
-    // 국내 거래소 입출금 상태·출금 수수료(거래지원 목록을 읽은 뒤 — 거래소 아이콘·미수집 칸 표시에 씀)
-    try {
-      const r = await fetch("data/wallet.json", { cache: "no-cache" });
-      if (r.ok) renderWallet(await r.json());
-    } catch (e) {
-      console.info("wallet.json 없음 — 입출금 상태 생략");
-    }
-
-    // 최근 30일 온체인 이체 건수
-    try {
-      const r = await fetch("data/onchain_tx.json", { cache: "no-cache" });
-      if (r.ok) renderOnchainTx(await r.json());
-    } catch (e) {
-      console.info("onchain_tx.json 없음 — 이체 건수 생략");
     }
 
     // 오늘의 뉴스 요약
@@ -3638,6 +2926,8 @@
     } catch (e) {
       console.info("attestation.json 없음 — 어테스테이션 섹션 생략");
     }
+
+    tabJump();
 
     // 정적 스냅숏을 그린 뒤, 프리미엄만 브라우저가 직접 실시간으로 갱신한다.
     if (premiumShown && !PAST_SHA) {
@@ -3716,6 +3006,14 @@
       return null;
     }
   }
+
+  // 인쇄할 때는 접어 둔 보조 자료도 펼쳐 찍고, 끝나면 되돌린다.
+  let PRINT_OPENED = [];
+  addEventListener("beforeprint", () => {
+    PRINT_OPENED = Array.from(document.querySelectorAll("details.more:not([open])"));
+    PRINT_OPENED.forEach((d) => { d.open = true; });
+  });
+  addEventListener("afterprint", () => { PRINT_OPENED.forEach((d) => { d.open = false; }); PRINT_OPENED = []; });
 
   initTheme();
   initTabs();

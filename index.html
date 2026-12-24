@@ -65,10 +65,8 @@
   </div>
   <div class="figs">
     <div class="fig"><p class="fig-k"><span class="fig-tag">TOTAL</span>총 발행잔액</p><p class="fig-v" id="f-total">—</p><p class="fig-s" id="f-total-s">&nbsp;</p></div>
-    <div class="fig"><p class="fig-k"><span class="fig-tag">PEG</span><abbr title="1달러(또는 1원·1엔) 약속에서 가격이 벗어난 정도. 경보 ±100bp(1%), 주의 ±25bp">페그 이탈</abbr></p><p class="fig-v" id="f-peg">—</p><p class="fig-s">경보 / 주의 종목수</p></div>
+    <div class="fig"><p class="fig-k"><span class="fig-tag">ALERT</span><abbr title="관측선을 넘은 종목 수. 페그 편차(주의 ±25bp·경보 ±100bp)와 30일 발행잔액 감소(주의 −10%·경보 −25%) 중 나쁜 쪽으로 셉니다. 두 가격 출처가 어긋난 종목도 주의에 들어갑니다.">경보·주의 종목</abbr></p><p class="fig-v" id="f-peg">—</p><p class="fig-s">경보 / 주의 · 페그 또는 상환</p></div>
     <div class="fig"><p class="fig-k"><span class="fig-tag">RISK</span>합성 위험점수</p><p class="fig-v" id="f-risk">—</p><p class="fig-s" id="f-risk-s">0–100 · 페그·상환·집중·알고·가격품질</p></div>
-    <div class="fig"><p class="fig-k"><span class="fig-tag"><abbr title="허핀달-허시만 지수: 점유율(%)을 제곱해 더한 쏠림 지수. 0(완전 분산)~10,000(독점), 2,500 초과는 고집중">HHI</abbr></span>발행사 집중도</p><p class="fig-v" id="f-hhi">—</p><p class="fig-s" id="f-hhi-s">&nbsp;</p></div>
-    <div class="fig"><p class="fig-k"><span class="fig-tag">ALGO</span>알고리즘형 비중</p><p class="fig-v" id="f-algo">—</p><p class="fig-s">담보 없는 발행 잔액 비율</p></div>
   </div>
   <div class="signals" id="signals-row" hidden>
     <h3 class="signals-h">오늘의 주요 신호</h3>
@@ -82,10 +80,8 @@
     <div class="tablist" role="tablist" aria-label="지표 구분">
       <button type="button" class="tab-btn" role="tab" id="tab-issuance" aria-controls="panel-issuance" aria-selected="true">발행 현황</button>
       <button type="button" class="tab-btn" role="tab" id="tab-peg" aria-controls="panel-peg" aria-selected="false" tabindex="-1">페그</button>
-      <button type="button" class="tab-btn" role="tab" id="tab-freeze" aria-controls="panel-freeze" aria-selected="false" tabindex="-1">동결·이체</button>
-      <button type="button" class="tab-btn" role="tab" id="tab-premium" aria-controls="panel-premium" aria-selected="false" tabindex="-1">김치프리미엄</button>
-      <button type="button" class="tab-btn" role="tab" id="tab-flow" aria-controls="panel-flow" aria-selected="false" tabindex="-1">원화 거래대금</button>
-      <button type="button" class="tab-btn" role="tab" id="tab-attest" aria-controls="panel-attest" aria-selected="false" tabindex="-1">어테스테이션</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-kr" aria-controls="panel-kr" aria-selected="false" tabindex="-1">국내 시장</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-attest" aria-controls="panel-attest" aria-selected="false" tabindex="-1">준비금·규제</button>
       <!-- 2026-12-04 네이선 요청으로 뉴스 탭을 화면에서 숨김(수집은 계속). 다시 보이려면 아래 hidden 을 지운다. -->
       <button type="button" class="tab-btn" role="tab" id="tab-news" aria-controls="panel-news" aria-selected="false" tabindex="-1" hidden>뉴스 24시간</button>
       <button type="button" class="tab-btn" role="tab" id="tab-method" aria-controls="panel-method" aria-selected="false" tabindex="-1">방법론</button>
@@ -202,10 +198,7 @@
   </div>
   <p class="foot" id="chain-note" hidden></p>
   <div class="cflow" id="chain-flow" hidden></div>
-  <p class="foot">위 알약형 토글로 발행잔액과 30일 순증감률을 번갈아 봅니다.
-    차트 위에 커서를 올리면(터치 기기는 탭하면) 해당 날짜의 정확한 값이 표시됩니다.
-    CSV 열은 날짜 · 발행잔액(USD) · 30일 순증감률(%) 이고, PNG 는 지금 보이는 차트를 그대로 내려받습니다.</p>
-  <p class="foot">출처: DefiLlama (<a href="https://defillama.com/stablecoins" rel="noopener">https://defillama.com/stablecoins</a>)</p>
+  <p class="foot">CSV 열은 날짜 · 발행잔액(USD) · 30일 순증감률(%) 입니다.</p>
 </section>
 
 <section class="wrap block" aria-labelledby="h-struct">
@@ -232,82 +225,8 @@
     <div class="panel">
       <h3>발행 체인별</h3>
       <div id="chain-bars" class="bars"></div>
+      <p class="foot" id="br-line" hidden></p>
     </div>
-  </div>
-</section>
-
-<section class="wrap block" id="br-sec" aria-labelledby="h-br" hidden>
-  <div class="block-head">
-    <h2 id="h-br">브리지 의존도</h2>
-    <p class="lead-stat" id="lead-br" hidden></p>
-    <p>체인별 유통량에는 그 체인에서 발행사가 직접 발행한 토큰과, 다른 체인에 잠긴 원본을 바탕으로 브리지가 찍어 낸 토큰이 섞여 있습니다. 브리지 몫은 발행사가 아니라 브리지 운영자·스마트 컨트랙트를 믿어야 하는 물량이라, 브리지가 해킹되거나 멈추면 그 체인 물량이 통째로 값을 잃을 수 있습니다.</p>
-  </div>
-  <div class="tablewrap">
-    <table id="br-chain-tbl">
-      <thead><tr>
-        <th scope="col">체인</th>
-        <th scope="col" class="num"><abbr title="발행잔액 상위 종목이 이 체인에서 다른 체인으로부터 브리지로 들어온 양(달러)">브리지 유입</abbr></th>
-        <th scope="col" class="num"><abbr title="브리지 유입이 있는 종목들의 이 체인 유통량 가운데 브리지 유입 몫">비중</abbr></th>
-        <th scope="col">주요 브리지</th>
-        <th scope="col">종목</th>
-      </tr></thead>
-      <tbody></tbody>
-    </table>
-  </div>
-  <details class="br-more">
-    <summary>종목·체인별 상세</summary>
-    <div class="tablewrap">
-      <table id="br-tbl">
-        <thead><tr>
-          <th scope="col">종목</th><th scope="col">체인</th>
-          <th scope="col" class="num">브리지 유입</th>
-          <th scope="col" class="num"><abbr title="그 종목의 이 체인 유통량 가운데 브리지로 들어온 몫">비중</abbr></th>
-          <th scope="col">브리지(출발 체인)</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </details>
-  <p class="foot" id="br-note"></p>
-</section>
-
-<section class="wrap block" id="xc-sec" aria-labelledby="h-xc" hidden>
-  <div class="block-head">
-    <h2 id="h-xc">원천 데이터 대조</h2>
-    <p class="lead-stat" id="lead-xc" hidden></p>
-    <p>이 사이트의 발행잔액은 대부분 DefiLlama 한 곳에서 옵니다. 한 출처에만 기대지 않도록 총액은 다른 집계(CoinGecko)와, 단위 오류가 의심되는 종목은 발행사 공식 컨트랙트에 기록된 발행량(totalSupply)과 매 회차 맞춰 봅니다.</p>
-  </div>
-  <div class="panel" id="xc-total-wrap" hidden>
-    <h3>총 발행잔액 — 다른 집계와 비교</h3>
-    <ul class="plain" id="xc-total"></ul>
-  </div>
-  <div class="tablewrap" id="xc-tbl-wrap" hidden>
-    <table id="xc-tbl" data-tipify>
-      <thead><tr>
-        <th scope="col">종목</th><th scope="col">판정</th>
-        <th scope="col" class="num"><abbr title="발행사 공식 컨트랙트의 totalSupply 를 체인마다 직접 읽어 더한 값(토큰 개수). 발행사가 보관 중인 미유통분이 섞여 있을 수 있습니다.">공식 발행량</abbr></th>
-        <th scope="col" class="num"><abbr title="같은 체인들에 대해 원천(DefiLlama)이 적은 토큰 개수">원천(같은 체인)</abbr></th>
-        <th scope="col" class="num"><abbr title="공식 발행량 ÷ 원천. 1이면 일치. 토큰 1개 가격(달러)의 역수와 같으면 원천이 '개수' 칸에 '달러 금액'을 넣었다는 뜻입니다.">배율</abbr></th>
-        <th scope="col" class="num"><abbr title="공식 컨트랙트를 읽은 체인이 원천 기준 그 종목 발행량의 몇 %를 차지하는가. 98% 이상일 때만 보정합니다.">읽은 범위</abbr></th>
-        <th scope="col">체인별</th>
-      </tr></thead>
-      <tbody></tbody>
-    </table>
-  </div>
-  <p class="foot" id="xc-note"></p>
-</section>
-
-<section class="wrap block" id="kr-sec" aria-labelledby="h-kr" hidden>
-  <div class="block-head">
-    <h2 id="h-kr">국내 거래소 거래지원</h2>
-    <p class="lead-stat" id="lead-kr" hidden></p>
-    <p>어떤 스테이블코인을 국내 원화마켓 거래소에서 사고팔 수 있는가. 거래소별 마켓은 맨 위 종목별 현황의 ‘국내 거래소’ 열에 있습니다. 거래소 공개 마켓 목록을 2시간마다 받아 대조하며, 거래지원 여부는 해당 종목에 대한 평가나 권유가 아닙니다.</p>
-  </div>
-  <ul class="ex-sum" id="ex-sum"></ul>
-  <p class="foot" id="kr-basis"></p>
-  <div class="panel kr-events" id="kr-events-wrap" hidden>
-    <h3>최근 거래지원 변동</h3>
-    <ul class="kr-events-list" id="kr-events"></ul>
   </div>
 </section>
 
@@ -347,7 +266,10 @@
       편차는 “토큰 1개가 자기 통화로 얼마인가”(가격 USD × 환율)가 1엔·1원에서 얼마나 벗어났는지입니다.
       환율이 하루 한 번 고시되는 기준환율이라 장중 환율 변동만큼 오차가 생기므로, 옅은 띠(허용 구간)를 ±75bp로 넓혀 봅니다.
       유통액이 아주 작은 종목은 가격 자체를 믿기 어려워 숫자만 회색으로 보이고 등급은 매기지 않습니다.</p>
-    <ul class="foot watch-notes" id="watch-notes"></ul>
+    <details class="more">
+      <summary>감시목록 종목별 발행잔액 근거·보정 메모</summary>
+      <ul class="foot watch-notes" id="watch-notes"></ul>
+    </details>
   </div>
 </section>
 
@@ -377,167 +299,19 @@
 
 </div>
 
-<div class="tabpanel" id="panel-freeze" role="tabpanel" aria-labelledby="tab-freeze" tabindex="0" hidden>
-
-<section class="wrap block" id="freeze-sec" aria-labelledby="h-freeze" hidden>
-  <div class="block-head">
-    <h2 id="h-freeze">발행사 동결 조치</h2>
-    <p class="lead-stat" id="lead-freeze" hidden></p>
-    <p>페그 편차가 시장이 발행사를 어떻게 보는지의 지표라면, 동결 건수는 발행사가 실제로 통제권을 얼마나 행사하는지의 지표입니다. 블랙리스트 등재와 잔액 소각은 전부 온체인 기록으로 남습니다.</p>
-  </div>
-  <div class="fz-figs">
-    <div class="fig"><p class="fig-k">동결</p><p class="fig-v" id="fz-freeze">—</p><p class="fig-s" id="fz-window">&nbsp;</p></div>
-    <div class="fig"><p class="fig-k">해제</p><p class="fig-v" id="fz-unfreeze">—</p><p class="fig-s">동결 후 되돌린 건수</p></div>
-    <div class="fig"><p class="fig-k">잔액 소각</p><p class="fig-v" id="fz-seize">—</p><p class="fig-s">보유분을 직접 없앤 건수</p></div>
-    <div class="fig"><p class="fig-k">소각 규모</p><p class="fig-v" id="fz-amount">—</p><p class="fig-s">토큰 단위 합계</p></div>
-  </div>
-
-  <div class="panel fz-bal-panel" id="fz-bal-wrap" hidden>
-    <h3>아직 묶여 있는 금액</h3>
-    <p class="fz-spike-lead" id="fz-bal-lead"></p>
-    <div class="tablewrap tw-inner">
-      <table id="fz-bal">
-        <thead><tr>
-          <th scope="col">종목</th><th scope="col" class="num">현재 잔액</th><th scope="col" class="num" id="fz-bal-recent-h">최근 7일 동결분</th>
-          <th scope="col" class="num">동결 중인 주소</th><th scope="col" class="num">잔액 확인</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <h4 class="fz-bal-sub">잔액이 큰 동결 주소</h4>
-    <div class="tablewrap tw-inner">
-      <table id="fz-bal-top">
-        <thead><tr>
-          <th scope="col">동결일</th><th scope="col">종목</th><th scope="col" class="num">현재 잔액</th>
-          <th scope="col">체인</th><th scope="col">주소</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="foot" id="fz-bal-rule">동결 이벤트에는 금액이 없어서, 동결된 주소의 지금 잔액(balanceOf)을 직접 읽어 ‘묶여 있는 금액’을 어림합니다. 동결된 주소는 토큰을 내보낼 수 없으므로 이 잔액이 묶인 금액에 가깝습니다. 다만 동결 <strong>당시</strong> 금액이 아니라 <strong>지금</strong> 잔액입니다 — 테더(USDT) 동결 주소는 입금은 받을 수 있어 늘 수 있고, 발행사가 소각하면 0 이 됩니다(소각은 따로 셉니다). 조회 기간 안에 동결되고 그 뒤 해제·소각되지 않은 주소만 셉니다. 토큰 1개를 1달러로 봅니다.</p>
-  </div>
-
-  <div class="ghead fz-head" aria-hidden="true">
-    <span>발행사</span><span class="fz-axis" id="fz-axis"></span><span class="gunit">건수</span>
-  </div>
-  <ol class="gauge" id="fz-lanes"></ol>
-  <p class="foot">가로축은 조회 기간입니다. 진한 표식은 동결, 붉은 표식은 잔액 소각입니다. 해제는 표시하지 않습니다. 발행사 줄에 커서를 올리면 체인별 건수가 보입니다.</p>
-
-  <div class="panel fz-chain-panel" id="fz-chains-wrap" hidden>
-    <h3>체인별 조치</h3>
-    <div class="tablewrap tw-inner">
-      <table id="fz-chains">
-        <thead><tr>
-          <th scope="col">체인</th><th scope="col">종목</th><th scope="col" class="num">동결</th>
-          <th scope="col" class="num">해제</th><th scope="col" class="num">해제 비율</th><th scope="col" class="num">소각</th><th scope="col">수집 상태</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="foot">이더리움 계열(이더리움·아비트럼·폴리곤)은 블랙리스트 등재 이벤트, 트론은 USDT 블랙리스트 이벤트, 솔라나는 발행사의 동결 권한 주소가 실행한 계정 동결(FreezeAccount) 명령을 셉니다. 솔라나는 주소가 아니라 토큰 계정 단위라 한 사람이 여러 건으로 잡힐 수 있습니다. BNB 체인의 USDT·USDC 는 바이낸스가 발행한 브리지 토큰이라 제외하고, 베이스·옵티미즘·아발란체는 무료 조회 키로 막혀 있어 제외합니다. 솔라나 USDT 는 기록이 많아 과거분을 회차마다 나눠 채웁니다.</p>
-  </div>
-
-  <div class="panel fz-spike-panel" id="fz-spikes-wrap" hidden>
-    <h3>집중 조치일</h3>
-    <p class="fz-spike-lead">한 종목이 하루에 평소보다 훨씬 많이 동결·소각한 날입니다. 보통 수사 한 건이나 제재 지정 한 번으로 여러 주소를 한꺼번에 묶을 때 생기므로, 그날 전후 뉴스(대형 해킹, 제재 대상 지정, 국제 공조 수사)와 같이 보면 원인을 짐작할 수 있습니다.</p>
-    <div class="tablewrap tw-inner">
-      <table id="fz-spikes">
-        <thead><tr>
-          <th scope="col">일자</th><th scope="col">종목</th><th scope="col" class="num">건수</th>
-          <th scope="col" class="num">평소 대비</th><th scope="col" class="num" title="그날 동결돼 아직 묶여 있는 주소의 현재 잔액 합">묶인 잔액</th><th scope="col">체인</th><th scope="col">같은 날</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="foot" id="fz-spike-rule"></p>
-  </div>
-
-  <div class="cols fz-cols">
-    <div class="panel fz-recent">
-      <h3>최근 조치</h3>
-      <div class="tablewrap tw-inner">
-        <table id="fz-tbl">
-          <thead><tr>
-            <th scope="col">일자</th><th scope="col">발행사</th><th scope="col">체인</th><th scope="col">조치</th>
-            <th scope="col">대상 주소</th><th scope="col" class="num" title="소각은 소각액, 동결은 그 주소의 현재 잔액">규모</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-    <div class="panel">
-      <h3>읽는 법</h3>
-      <ul class="plain fz-guide">
-        <li><strong>위험 지표가 아닙니다.</strong> 1년치를 모아도 소각액이 USDT 발행잔액의 1% 에도 못 미쳐 페그·상환과는 무관합니다. 그래서 시스템 등급과 합성점수에 넣지 않습니다.</li>
-        <li><strong>건수는 범죄 규모가 아니라 발행사 정책을 더 많이 반영합니다.</strong> 테더는 여러 나라 수사기관과 협력해 적극적으로 동결해 온 편이고, 서클은 법원 명령 등 법적 요구가 있을 때 동결한다는 입장을 밝혀 왔습니다. 종목 간 건수 차이를 그대로 ‘어느 쪽이 더 위험하다’로 읽으면 안 됩니다.</li>
-        <li><strong>트론 비중이 큰 이유.</strong> 트론 USDT 는 장외거래·송금에 가장 많이 쓰이는 경로라 사기·자금세탁 자금도 그쪽으로 많이 움직입니다.</li>
-        <li><strong>급증한 날은 뉴스와 같이 보세요.</strong> 아래 ‘집중 조치일’이 대부분 한 사건의 일괄 조치입니다. 여러 발행사가 같은 날 몰렸다면 공동 대응일 수 있습니다.</li>
-        <li><strong>해제 비율은 절차의 흔적입니다.</strong> 동결 뒤 풀린 비율로, 오인 동결 정정·조사 종결·합의 같은 사후 절차가 작동하는지 간접적으로 보여 줍니다. 건수가 적은 줄은 비율을 해석하지 않습니다.</li>
-        <li><strong>규제 관점.</strong> 미국 GENIUS Act 처럼 발행사에 적법한 명령에 따른 동결·압수 능력을 요구하는 흐름이 있습니다. 이 기록은 그 권한이 실제로 얼마나·어떻게 쓰이는지 보여 줍니다.</li>
-        <li><strong>한계.</strong> 동결은 발행사가 단독으로 실행하며 사법 판단이 먼저 있었는지는 온체인에서 알 수 없습니다. 동결 이벤트에는 금액이 없어 위 ‘아직 묶여 있는 금액’은 동결 주소의 현재 잔액으로 어림한 값입니다(동결 당시 금액과 다를 수 있음). 이 사이트는 발행사가 등재한 주소를 집계할 뿐 특정인을 추적하지 않습니다.</li>
-      </ul>
-      <p class="foot" id="fz-notes"></p>
-    </div>
-  </div>
-</section>
-
-<div class="wrap empty-state" id="freeze-empty">
-  <div class="empty-box">
-    <h3>아직 표시할 데이터가 없습니다</h3>
-    <p>발행사 동결·소각 이벤트는 이더리움 계열·트론·솔라나 온체인 기록에서 수집합니다.</p>
-    <p class="empty-reason">필요 시크릿: <code>ETHERSCAN_API_KEY</code> · 확인 위치: <strong>Actions</strong> 탭 → “수집 및 배포” 워크플로 → “동결 조치 수집” 단계 로그</p>
-  </div>
-</div>
-
-<section class="wrap block" id="otx-sec" aria-labelledby="h-otx" hidden>
-  <div class="block-head">
-    <h2 id="h-otx">온체인 이체 건수 (최근 30일)</h2>
-    <p class="lead-stat" id="lead-otx" hidden></p>
-    <p>종목·체인마다 하루에 토큰 이체(Transfer) 기록이 몇 건 남았는지 셉니다. 발행잔액이 ‘얼마나 있나’라면 이체 건수는 ‘얼마나 쓰이나’입니다. 이체 1건은 블록체인에 기록된 토큰 이동 하나이며, 거래 하나에 이체가 여럿 들어 있을 수 있고 봇·차익거래·자기 지갑 간 이동도 함께 셉니다.</p>
-  </div>
-  <div class="tablewrap">
-    <table id="otx-tbl" data-tipify>
-      <thead><tr>
-        <th scope="col">종목</th><th scope="col">체인</th>
-        <th scope="col" class="num">30일 이체</th><th scope="col" class="num">하루 평균</th>
-        <th scope="col" class="num"><abbr title="직전 30일 이체 건수와 비교한 증감률">전 30일 대비</abbr></th>
-        <th scope="col" class="num"><abbr title="하루에 한 번 이상 토큰을 보내거나 받은 주소 수의 30일 평균">활동 주소</abbr></th>
-        <th scope="col" class="num"><abbr title="그 종목 발행량 가운데 이 체인에 있는 비중(DefiLlama). 낮을수록 이 줄의 이체 건수는 그 종목 전체의 일부만 보여 줍니다.">이 체인 비중</abbr></th>
-        <th scope="col">일별 추이</th>
-      </tr></thead>
-      <tbody></tbody>
-    </table>
-  </div>
-  <div class="panel otx-limits" id="otx-limits" hidden>
-    <h3>세지 못하는 부분</h3>
-    <ul class="plain" id="otx-limits-list"></ul>
-  </div>
-  <p class="foot" id="otx-note"></p>
-</section>
-
-</div>
-
-<div class="tabpanel" id="panel-premium" role="tabpanel" aria-labelledby="tab-premium" tabindex="0" hidden>
+<div class="tabpanel" id="panel-kr" role="tabpanel" aria-labelledby="tab-kr" tabindex="0" hidden>
 
 <section class="wrap block" id="premium-sec" aria-labelledby="h-premium" hidden>
   <div class="block-head">
-    <h2 id="h-premium">국경 간 순유출 — 김치프리미엄
-      <span class="live-badge" id="pm-live-badge"><i class="live-dot" id="pm-live-dot"></i>LIVE</span>
-    </h2>
+    <h2 id="h-premium">김치프리미엄</h2>
     <p class="lead-stat" id="lead-premium" hidden></p>
-    <p>프리미엄은 재정거래 유인의 크기입니다. 라벨링된 지갑 없이도 가격만으로 잡히기 때문에, 실제 자금이 움직이기 전에 먼저 나타나는 경우가 많습니다.</p>
-    <p id="pm-updated">&nbsp;</p>
+    <p>국내 가격이 해외보다 비싼 정도로, 재정거래 유인의 크기입니다. 실제 순유출입 금액이 아닙니다.</p>
+    <p class="pm-basis"><span id="pm-updated">&nbsp;</span> <span id="pm-fx"></span></p>
   </div>
   <div class="figs prem-figs">
-    <div class="fig"><p class="fig-k">스테이블 평균</p><p class="fig-v" id="pm-stable">—</p><p class="fig-s">USDT·USDC vs $1</p></div>
-    <div class="fig"><p class="fig-k">USDT</p><p class="fig-v" id="pm-usdt">—</p><p class="fig-s">업비트 KRW</p></div>
-    <div class="fig"><p class="fig-k">USDC</p><p class="fig-v" id="pm-usdc">—</p><p class="fig-s">업비트 KRW</p></div>
-    <div class="fig"><p class="fig-k">암호화폐 평균</p><p class="fig-v" id="pm-avg">—</p><p class="fig-s" id="pm-fx">BTC·ETH·XRP</p></div>
-  </div>
-  <div class="figs prem-figs prem-figs-2">
-    <div class="fig"><p class="fig-k">BTC</p><p class="fig-v" id="pm-btc">—</p><p class="fig-s">기준 자산</p></div>
-    <div class="fig"><p class="fig-k">ETH</p><p class="fig-v" id="pm-eth">—</p><p class="fig-s">&nbsp;</p></div>
-    <div class="fig"><p class="fig-k">XRP</p><p class="fig-v" id="pm-xrp">—</p><p class="fig-s">국내 재정거래 최다 이용 이력</p></div>
+    <div class="fig"><p class="fig-k">USDT</p><p class="fig-v" id="pm-usdt">—</p><p class="fig-s">국내 원화 가격 vs $1</p></div>
+    <div class="fig"><p class="fig-k">USDC</p><p class="fig-v" id="pm-usdc">—</p><p class="fig-s">국내 원화 가격 vs $1</p></div>
+    <div class="fig"><p class="fig-k">BTC</p><p class="fig-v" id="pm-btc">—</p><p class="fig-s">비교 기준 · 해외 거래소 대비</p></div>
     <div class="fig"><p class="fig-k"><abbr title="BTC 프리미엄에서 USDT 프리미엄을 뺀 값. 원화로 산 USDT 를 기준으로 잰 BTC 프리미엄에 가깝습니다.">프리미엄 스프레드</abbr></p><p class="fig-v" id="pm-spread">—</p><p class="fig-s" id="pm-spread-s">BTC − USDT</p></div>
   </div>
   <div class="tcard pm-card">
@@ -590,9 +364,7 @@
       </figure>
     </div>
   </div>
-  <p class="foot">위 알약형 토글로 USDT 프리미엄 · BTC 프리미엄 · 스프레드를 번갈아 봅니다.
-    차트 위에 커서를 올리면(터치 기기는 탭하면) 해당 날짜의 USDT·BTC 프리미엄과 스프레드가 함께 표시됩니다.
-    CSV 열은 날짜 · USDT 프리미엄(%) · BTC 프리미엄(%) · 스프레드(%p) 이고(전체 180일), PNG 는 지금 보이는 차트를 그대로 내려받습니다.</p>
+  <p class="foot">CSV 는 전체 180일의 날짜 · USDT 프리미엄(%) · BTC 프리미엄(%) · 스프레드(%p) 입니다.</p>
   <p class="foot">스테이블 프리미엄은 업비트 KRW 가격 ÷ 환율을 $1과 비교합니다(임계 0.5%/1.5%).
     암호화폐 프리미엄은 해외 CEX 대비입니다. 스프레드(BTC − USDT, %p)가 크면 달러(USDT) 자체보다 코인에 원화 수요가 더 몰렸다는 뜻이고, USDT 로 들여와 BTC 로 파는 재정거래의 실제 마진에 가깝습니다. <span id="pm-fx-note">위 카드의 환율은 수집 시각의 환율입니다 — 하나은행 고시 매매기준율(네이버 금융), 못 받으면 해외 시장 환율(Yahoo Finance), 그것도 안 되면 ECB 기준율(Frankfurter). 아래 일별 차트는 ECB 기준율입니다 — ECB 기준율은 하루 한 번(유럽 오후) 바뀌어 서울 시세와 0.5~1% 벌어질 수 있고(2026-10-15 아침 약 0.9%), 그만큼 프리미엄이 달라집니다.</span></p>
 </section>
@@ -605,121 +377,18 @@
   </div>
 </div>
 
-</div>
-
-<div class="tabpanel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" tabindex="0" hidden>
-
-<section class="wrap block" id="krv-sec" aria-labelledby="h-krv" hidden>
+<section class="wrap block" id="kr-sec" aria-labelledby="h-kr" hidden>
   <div class="block-head">
-    <h2 id="h-krv">원화마켓 스테이블코인 거래대금</h2>
-    <p class="lead-stat" id="lead-krv" hidden></p>
-    <p>국내 거래소에서 원화로 USDT·USDC 를 사고판 금액입니다. 원화와 달러 스테이블코인 사이의 전환(온·오프램프) 규모를 보여 주며, 해외로 실어 나르기 전 단계의 수요를 가장 넓게 잡는 공개 지표입니다. 매수와 매도를 합친 회전량이라 순유출입(해외 송금액)은 아닙니다.</p>
+    <h2 id="h-kr">국내 거래소 거래지원</h2>
+    <p class="lead-stat" id="lead-kr" hidden></p>
+    <p>어떤 스테이블코인을 국내 원화마켓 거래소에서 사고팔 수 있는가. 거래소별 마켓은 발행 현황 탭 종목별 현황의 ‘국내 거래소’ 열에 있습니다. 거래소 공개 마켓 목록을 2시간마다 받아 대조하며, 거래지원 여부는 해당 종목에 대한 평가나 권유가 아닙니다.</p>
   </div>
-  <div class="tcard kv-card">
-    <div class="tcard-head">
-      <div class="tcard-kpi">
-        <p class="tk-label" id="kv-tk-label">국내 5곳 · USDT+USDC 거래대금</p>
-        <p class="tk-value" id="kv-tk-value">—</p>
-        <p class="tk-sub" id="kv-tk-sub">&nbsp;</p>
-      </div>
-      <div class="tcard-actions">
-        <div class="seg" id="kv-seg" role="group" aria-label="차트에 표시할 자산">
-          <button type="button" class="seg-btn" data-metric="all" aria-pressed="true">USDT+USDC</button>
-          <button type="button" class="seg-btn" data-metric="USDT" aria-pressed="false">USDT</button>
-          <button type="button" class="seg-btn" data-metric="USDC" aria-pressed="false">USDC</button>
-        </div>
-        <div class="tcard-export">
-          <button type="button" class="pill-btn" id="kv-csv-dl">
-            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.5v8m0 0L4.8 6.3M8 9.5l3.2-3.2M2.5 11.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"
-              fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>CSV</button>
-          <button type="button" class="pill-btn" id="kv-png-dl">
-            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"
-              fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.9" cy="6.4" r="1.15" fill="currentColor"/><path
-              d="M2.2 11.4 5.8 8.2l2.5 2.2 2.4-2 3.1 2.8" fill="none" stroke="currentColor" stroke-width="1.5"
-              stroke-linecap="round" stroke-linejoin="round"/></svg>PNG</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="chart-tools">
-      <label class="ct-label" for="kv-pick">표시 대상</label>
-      <select id="kv-pick" class="ct-select">
-        <option value="__all__">국내 5곳 합계</option>
-      </select>
-      <span class="ct-hint" id="kv-hint"></span>
-      <div class="range" id="kv-range" role="group" aria-label="표시 기간">
-        <button type="button" class="range-btn" data-days="30" aria-pressed="false">1M</button>
-        <button type="button" class="range-btn" data-days="90" aria-pressed="false">3M</button>
-        <button type="button" class="range-btn" data-days="180" aria-pressed="false">6M</button>
-        <button type="button" class="range-btn" data-days="0" aria-pressed="true">전체</button>
-      </div>
-    </div>
-
-    <div class="charts">
-      <figure class="chart">
-        <figcaption><span id="kv-cap">일별 거래대금</span> <span class="unit">원</span></figcaption>
-        <div id="chart-krv" class="chart-plot"></div>
-      </figure>
-    </div>
+  <ul class="ex-sum" id="ex-sum"></ul>
+  <p class="foot" id="kr-basis"></p>
+  <div class="panel kr-events" id="kr-events-wrap" hidden>
+    <h3>최근 거래지원 변동</h3>
+    <ul class="kr-events-list" id="kr-events"></ul>
   </div>
-  <p class="foot">위 알약형 토글로 USDT+USDC·USDT·USDC 를, ‘표시 대상’으로 거래소를 고릅니다. 차트에 커서를 올리면(터치 기기는 탭하면)
-    그날의 거래소별 금액과 같은 날 USDT 김치프리미엄이 함께 표시됩니다.
-    CSV 는 날짜별 합계와 거래소·자산별 원 단위 금액 전체(약 200일)를, PNG 는 지금 보이는 차트를 내려받습니다.</p>
-
-  <div class="cols kv-cols">
-    <div class="panel">
-      <h3>거래소별 비중 <span class="unit" id="kv-share-unit">최근 30일</span></h3>
-      <div id="kv-share-bars" class="bars"></div>
-      <p class="foot" id="kv-share-note"></p>
-    </div>
-    <div class="panel">
-      <h3>요일·급증 점검</h3>
-      <ul class="plain kv-facts" id="kv-facts"></ul>
-    </div>
-  </div>
-  <div class="panel kvw-panel" id="kvw" hidden>
-    <h3>감시목록 종목의 원화마켓 거래 <span class="unit">엔화·원화 스테이블코인 · 일별</span></h3>
-    <p class="kvw-intro">위 USDT·USDC 합계와 따로, 감시목록(엔화·원화 스테이블코인) 가운데 국내 원화마켓에 상장된 종목의 일별 거래대금과
-      원화 종가입니다. 원화 종가를 그 통화 1단위의 원화 값과 바로 비교하면 달러 가격을 거치지 않는 페그 편차(참고치)를 얻습니다.</p>
-    <div id="kvw-body"></div>
-    <p class="foot" id="kvw-note"></p>
-  </div>
-  <p class="foot" id="kv-foot"></p>
-</section>
-
-<div class="wrap empty-state" id="krv-empty">
-  <div class="empty-box">
-    <h3>아직 표시할 데이터가 없습니다</h3>
-    <p>이 데이터는 시크릿 없이 자동으로 생성됩니다.</p>
-    <p class="empty-reason">확인 위치: <strong>Actions</strong> 탭 → “수집 및 배포” 워크플로 → “국내 원화마켓 스테이블코인 거래대금 수집” 단계 로그</p>
-  </div>
-</div>
-
-<section class="wrap block" id="wl-sec" aria-labelledby="h-wl" hidden>
-  <div class="block-head">
-    <h2 id="h-wl">거래소 입출금·출금 수수료</h2>
-    <p class="lead-stat" id="lead-wl" hidden></p>
-    <p>국내 거래소에서 스테이블코인을 지금 넣고 뺄 수 있는지, 뺄 때 수수료와 최소 출금량이 얼마인지입니다. 거래소 공개 자료를 수집할 때마다 직전 값과 비교해 언제부터 막혔는지 남깁니다. 막힌 사실만 적고, 사유나 적법성은 판단하지 않습니다(사유는 거래소 공지로 확인).</p>
-  </div>
-  <div class="panel wl-halts" id="wl-halts-wrap">
-    <h3>지금 막힌 곳 <span class="unit" id="wl-halts-n"></span></h3>
-    <ul class="wl-halts-list" id="wl-halts"></ul>
-  </div>
-  <p class="foot wl-nc" id="wl-nc" hidden></p>
-  <div class="tablewrap wl-wrap">
-    <table class="wl-table" id="wl-table">
-      <caption class="sr">거래소별 스테이블코인 입출금 상태와 출금 수수료</caption>
-      <thead id="wl-head"></thead>
-      <tbody id="wl-body"></tbody>
-    </table>
-  </div>
-  <p class="foot wl-legend"><i class="wl-d is-open">입</i> 입금 가능 · <i class="wl-d is-closed">출</i> 막힘 · <i class="wl-d is-part">출</i> 일부 네트워크만 막힘 · <i class="wl-d is-unk">입</i> 알 수 없음.
-    칸 아래 숫자는 출금 수수료(코인 단위)와 원화 환산, 최소 출금량입니다. 네트워크가 여럿이면 출금이 열린 네트워크 중 가장 싼 곳을 적고, 칸에 커서를 올리면(터치 기기는 탭하면) 네트워크별 값이 나옵니다.</p>
-  <div class="panel kr-events wl-events" id="wl-events-wrap" hidden>
-    <h3>최근 변화</h3>
-    <ul class="kr-events-list" id="wl-events"></ul>
-  </div>
-  <p class="foot" id="wl-basis"></p>
 </section>
 
 </div>
@@ -728,9 +397,9 @@
 
 <section class="wrap block" id="attest-sec" aria-labelledby="h-attest" hidden>
   <div class="block-head">
-    <h2 id="h-attest">어테스테이션 시차</h2>
+    <h2 id="h-attest">준비금 보고서(어테스테이션) 시차</h2>
     <p class="lead-stat" id="lead-attest" hidden></p>
-    <p>발행사가 공표한 준비금 보고서(회계법인 검토)의 기준일과 지금 이 순간의 온체인 발행잔액 사이에는 항상 간격이 있습니다. 그 간격과, 보고서 시점 대비 발행량이 얼마나 달라졌는지를 봅니다. 경과일 등급은 ‘다음 보고서가 나올 때가 지났는가’를 봅니다 — 다음 보고서 예상일(기준일 + 공표 주기 + 그 발행사가 이번 보고서를 내기까지 걸린 날수)보다 1주 늦으면 주의, 한 달 늦으면 경보입니다. 월간 보고서는 보통 기준일 뒤 한 달쯤 지나 공표되므로, 경과일이 길어도 예상일 전이면 정상입니다.</p>
+    <p>발행사가 공표한 준비금 보고서(회계법인 검토)의 기준일과 지금 이 순간의 온체인 발행잔액 사이에는 항상 간격이 있습니다. 그 간격과, 보고서 시점 대비 발행량이 얼마나 달라졌는지를 봅니다. 경과일 등급은 다음 보고서 예상일보다 1주 늦으면 주의, 한 달 늦으면 경보입니다.</p>
   </div>
   <div class="tablewrap">
     <table id="attest-tbl" data-tipify>
@@ -745,13 +414,6 @@
     </table>
   </div>
   <p class="foot" id="attest-note"></p>
-  <div class="panel att-res" id="att-res-wrap" hidden data-tipify>
-    <h3>준비금 구성</h3>
-    <p class="plain-p">보고서에 적힌 준비자산을 종류별로 나눈 비중입니다. 오른쪽 숫자는 현금성 자산(현금·예금, 국채, 국채 리포, 국채 MMF·펀드)의 비중입니다. 막대에 커서를 올리거나 탭하면 항목별 금액이 나옵니다.</p>
-    <ol class="res-rows" id="att-res"></ol>
-    <div class="res-legend" id="att-res-legend"></div>
-    <p class="foot" id="att-res-note"></p>
-  </div>
   <div class="panel att-res" id="att-liq-wrap" hidden data-tipify>
     <h3>상환 대응력 — 준비금이 얼마나 빨리 현금이 되나</h3>
     <p class="lead-stat" id="lead-liq" hidden></p>
@@ -760,10 +422,14 @@
     <div class="res-legend"><span><i class="res-sw liq-t0"></i>즉시(당일)</span><span><i class="res-sw liq-t1"></i>수일 내</span><span><i class="res-sw liq-t2"></i>현금화 불확실</span></div>
     <p class="foot" id="att-liq-note"></p>
   </div>
-  <div class="panel attest-gaps" id="attest-gaps-wrap" hidden>
-    <h3>표에 없는 주요 스테이블코인</h3>
-    <p class="plain-p">회계법인 준비금 보고서가 없거나, 있어도 형식상 확인하지 못한 종목입니다.</p>
-    <ul class="attest-gaps-list" id="attest-gaps"></ul>
+  <div class="panel att-res" id="att-res-wrap" hidden data-tipify>
+    <details class="more">
+    <summary>준비금 구성 — 자산 종류별 비중(보고서 원문 항목)</summary>
+    <p class="plain-p">보고서에 적힌 준비자산을 종류별로 나눈 비중입니다. 오른쪽 숫자는 현금성 자산(현금·예금, 국채, 국채 리포, 국채 MMF·펀드)의 비중입니다. 막대에 커서를 올리거나 탭하면 항목별 금액이 나옵니다.</p>
+    <ol class="res-rows" id="att-res"></ol>
+    <div class="res-legend" id="att-res-legend"></div>
+    <p class="foot" id="att-res-note"></p>
+    </details>
   </div>
 </section>
 
@@ -854,11 +520,7 @@
   <div class="block-head">
     <h2 id="h-method">산출 방법과 한계</h2>
   </div>
-  <div class="panel src-dir-wrap">
-    <h3>데이터 출처 소개</h3>
-    <p class="foot">이 사이트가 자료를 가져오는 곳과 운영 주체입니다. 각 항목이 어느 출처를 쓰는지는 항목 옆 ‘데이터 정보’(휴대폰은 제목 아래 ‘ⓘ 데이터 출처·한계’) 또는 <a href="guide.html">데이터 안내 페이지</a>에서 볼 수 있습니다.</p>
-    <div id="src-dir"></div>
-  </div>
+  <p class="foot">자료 출처와 운영 주체, 항목별 수집 방법·한계는 <a href="guide.html">데이터 안내 페이지</a>에 모았습니다.</p>
   <div class="cols">
     <div class="panel">
       <h3>등급 기준</h3>
@@ -869,37 +531,59 @@
       <h3>읽을 때 유의할 점</h3>
       <ul class="plain">
         <li>발행잔액은 원장상 발행량이지 준비자산의 존재나 충분성을 증명하지 않습니다. 준비금 실사는 온체인 데이터 밖의 문제입니다.</li>
-        <li>수집할 때마다 직전 회차와 비교해, 원천(DefiLlama) 응답에서 체인 몫이 통째로 빠지거나(종목별 2억 달러 이상 몫이 절반 넘게 감소, 체인 합계 10억 달러 이상이 절반 넘게 감소) 총 발행잔액이 3% 넘게 줄면 ‘원천 이상’으로 보고 직전 값을 유지합니다. 한 체인 몫이 줄어든 만큼 같은 종목의 다른 체인 몫이 늘어 종목 전체 감소가 그 절반에도 못 미치면 체인 간 이동(브리지 — 체인 사이에 토큰을 옮기는 장치 — 로 옮겨 감)으로 보고 원천 이상에서 뺍니다. 실제 위기를 오래 가리지 않도록 유지는 36시간까지만 하고, 그 뒤에는 새 값을 게시하면서 기준시각 옆에 ‘원천 이상’ 표시를 붙입니다.</li>
+        <li>가격은 여러 출처를 집계한 값이며 특정 거래소의 체결가가 아닙니다. 유동성이 얕은 종목은 편차가 과장되어 나타날 수 있습니다.</li>
+        <li>집중도 지수는 발행잔액 기준이며, 결제량이나 실사용자 수 기준과는 다른 그림을 줄 수 있습니다.</li>
+      </ul>
+      <details class="more">
+        <summary>가격·페그 편차·등급을 재는 법</summary>
+        <ul class="plain">
         <li>가격은 DefiLlama 가격 오라클이 여러 출처를 집계한 값이며 특정 거래소의 체결가가 아닙니다. 유동성이 얕은 종목은 편차가 과장되어 나타날 수 있습니다. 그래서 발행잔액 상위 30종과, 페그 편차가 주의선을 넘은 종목·국내 원화마켓 상장 종목은 CoinGecko 가격으로 한 번 더 확인해 두 값의 중간값으로 편차를 잽니다(종목 대응은 DefiLlama 가 주는 CoinGecko id 기준). 두 가격 차이가 중간값의 30bp(0.3%) 이상이면 ‘가격 품질 저하’로 표시하고(차이를 달러 금액이 아니라 비율로 재므로 1엔·1원짜리 토큰도 같은 잣대 — 2026-10-17 전에는 달러 차이로 재서 엔화 토큰의 24bp 차이가 0.2bp 로 보였습니다), 두 번째 가격을 못 구한 종목은 등급 말풍선에 ‘가격 출처 1곳’이라고 적습니다. CoinGecko 가격은 전체 자릿수로 받습니다 — 자릿수를 정하지 않으면 $1 이상 가격이 소수 둘째 자리로 반올림돼(예: EURC 1.1146 → 1.11, USDS 1.0002 → 1.0) 2026-11-02 전에는 유로 종목이 반올림 차이만으로 ‘가격 품질 저하’로 잡히고 $1 위 웃돈이 깎였습니다.</li>
+        <li>비달러 페그 종목은 가격(USD)에 환율(Frankfurter, 중앙은행 기준환율)을 곱해 자기 통화 기준으로 편차를 잽니다. 감시목록(JPYC 등)도 CoinGecko 가격이 있으면 DefiLlama 가격과의 중간값으로 재고, 종목 개요에 출처별 편차를 함께 적습니다. $1 기준으로 재면 1엔짜리 토큰이 −9,900bp 이탈처럼 보이는 오류가 생기기 때문입니다. 가격도 환율도 없는 종목(예: 루블 페그)은 USD 환산과 총계에서 빼고 이름만 따로 밝힙니다.</li>
+        <li><strong>이자부 상품 제외</strong>: 이자가 토큰 가격에 쌓이도록 설계된 상품(USYC·USDY·reUSD 등)은 $1에서 멀어지는 것이 정상이라 페그 편차를 재지 않습니다. DefiLlama 응답의 이자부 표시를 먼저 쓰고, 표시가 없는 종목은 발행사 문서로 확인해 <code>etl/yield_bearing.json</code> 에 종목 ID와 함께 적습니다(같은 심볼의 다른 종목은 그대로 잽니다).</li>
+        <li><strong>시장 영향 종목</strong>: 시스템 등급의 ‘경보’와 합성 위험점수의 페그·상환 요소는 전체 발행잔액의 1% 이상인 종목만으로 판단합니다(<code>etl/thresholds.json</code> 의 <code>systemic</code>). 규모는 시장가가 아니라 액면가로, 지금과 30일 전 발행량 중 큰 값으로 잽니다 — 붕괴 중인 큰 종목이 가격·발행량이 줄었다는 이유로 판단 대상에서 빠지지 않게 하려는 것입니다. 발행잔액이 수천만 달러인 종목 하나의 이탈이 시장 전체를 ‘경보’로 만들지 않게 하려는 것입니다. 작은 종목의 경보는 종목 경보로 그대로 보이고 시스템 등급은 ‘주의’로 올라갑니다. 1%는 EU MiCA의 ‘중요 토큰’ 규모 기준(50억 유로)이나 미국 GENIUS Act의 주(州) 감독 선택 상한(발행잔액 $100억 미만)보다 훨씬 낮게 잡은 값이며, 2022년 UST·2023년 USDC 같은 과거 시스템 사건은 모두 이 기준을 크게 넘습니다.</li>
+        <li><strong>디페그 사건</strong>(<code>etl/depeg_events.py</code>): 발행잔액 $1억 이상·이자부 아님·시장 가격 기준 종목이 주의선(±25bp)을 넘은 첫 회차부터 돌아온 첫 회차까지를 한 사건으로 묶어 최대 편차·지속시간을 남깁니다. 이미 열린 사건은 발행잔액 $5천만 이상이면 계속 봅니다(이탈한 채 상환으로 $1억 아래로 줄거나 한 가격 출처가 잠시 비어도 끊지 않음, 2026-10-28). 48시간 넘게 관측이 끊기면 닫습니다(마지막 발행잔액이 $1억 미만이면 ‘규모 축소’, 아니면 ‘관측 중단’). 주의선 안으로 돌아왔다가 24시간 안에 같은 방향으로 다시 넘으면 새 사건으로 세지 않고 같은 사건에 잇습니다(‘일시 복귀’, 2026-12-23 — 주의선 언저리를 오가는 종목이 회차마다 사건으로 쪼개지던 문제). 닫힌 사건은 400일 동안 모두 남깁니다. 과거 기록은 저장소의 회차별 스냅숏을 지금 규칙으로 재생해 만들었습니다(가격 0·페그 1.5배 넘는 값은 자료 오류로 제외).</li>
+        <li><strong>감시목록</strong>(<code>etl/watchlist.json</code>): 원화·엔화 스테이블코인처럼 규모는 작아도 국내 논의에 직접 걸리는 종목은 발행잔액 하한과 무관하게 따로 표시합니다. 표시 규칙일 뿐이라 총 발행잔액·HHI(발행사 쏠림 지수)는 원래대로 전 종목 기준이고, 하한 미만 종목은 경보 건수·합성 위험점수에 넣지 않습니다.</li>
+        </ul>
+      </details>
+      <details class="more">
+        <summary>발행잔액과 원천 이상을 다루는 법</summary>
+        <ul class="plain">
         <li>발행잔액(달러 금액)은 수량 × DefiLlama 가격으로 잽니다. DefiLlama 가격이 빠진 종목은 CoinGecko 가격을 쓰고(2026-10-09 USDN 처럼 실제로는 1~2센트에 거래되는 토큰이 $1로 계상돼 총액이 수억 달러 부풀던 문제를 막기 위해), 두 곳 모두 가격이 없으면 액면 $1로 계상한 뒤 ‘발행 구조’에 그 종목 수와 금액을 따로 적습니다.</li>
+        <li>수집할 때마다 직전 회차와 비교해, 원천(DefiLlama) 응답에서 체인 몫이 통째로 빠지거나(종목별 2억 달러 이상 몫이 절반 넘게 감소, 체인 합계 10억 달러 이상이 절반 넘게 감소) 총 발행잔액이 3% 넘게 줄면 ‘원천 이상’으로 보고 직전 값을 유지합니다. 한 체인 몫이 줄어든 만큼 같은 종목의 다른 체인 몫이 늘어 종목 전체 감소가 그 절반에도 못 미치면 체인 간 이동(브리지 — 체인 사이에 토큰을 옮기는 장치 — 로 옮겨 감)으로 보고 원천 이상에서 뺍니다. 실제 위기를 오래 가리지 않도록 유지는 36시간까지만 하고, 그 뒤에는 새 값을 게시하면서 기준시각 옆에 ‘원천 이상’ 표시를 붙입니다.</li>
         <li><strong>원천 갱신 정지</strong>: 원천 값이 멈춘 채 남아 있는 경우를 걸러 냅니다. (1) CoinGecko 가 마지막으로 갱신한 지 48시간이 넘은 가격은 페그 편차와 등급에 쓰지 않습니다 — 거래가 끊긴 종목은 몇 달 전 호가가 그대로 남습니다(2026-10-10 실측: USPD $1.20 은 약 250일 전 값). 발행잔액 금액은 액면 $1보다 실제에 가까우므로 그 마지막 시세로 계상합니다. DefiLlama 가 가격을 0으로 내려준 회차도 ‘가격 없음’으로 봅니다(2026-12-15 실례: Avalon USDA·USPD 가 −10,000bp 경보로 하루 가까이 표시됨). (2) DefiLlama 발행량과 ‘하루 전 발행량’이 48시간 넘게 한 자리도 바뀌지 않는데 하루 새 1% 넘게 변했다고 나오면 서로 모순이므로(정말 그대로였다면 하루 전 값도 같아야 함) ‘갱신 정지 의심’으로 보고 1·7·30일 증감률과 상환 등급, 1일 순증감에서 뺍니다. 발행잔액 자체는 다른 값이 없어 그대로 두고 등급 말풍선에 밝힙니다(2026-10-11 실례: USPD 가 수집 첫날인 2026-08-09부터 98,934,783.09개·1일 +20,499.8% 로 고정).</li>
-        <li><strong>브리지 이중 계상</strong>: 원천(DefiLlama)은 체인마다 직접 발행분·브리지 유입분·발행사 금고(미유통)분을 나눠 기록하고, 브리지로 다른 체인에 넘어간 양은 원본 체인 유통량에서 뺍니다(2026-10-16 실측: 이더리움 USDT 발행 $883억 − 금고 $23억 − 다른 체인으로 나간 약 $129억 = 유통 $731억). 그래서 원천이 추적하는 브리지는 두 번 세지 않습니다. 원천이 모르는 브리지·랩핑 토큰은 따로 종목으로 잡히거나 빠질 수 있고, 브리지 이름이 ‘출처 미상’으로 남은 항목도 있습니다.</li>
-        <li><strong>체인 증감 분해</strong>(<code>etl/fetch_chain_history.py</code>): 체인을 고르면 최근 30일 유통량 변화를 발행사 직접 발행·소각(직접 발행분 변화), 발행사 금고 방출·회수(미유통분 변화의 반대), 브리지 순유입(유입분 변화 − 유출분 변화)으로 나눕니다. 유출분은 원천에 칸이 없어 ‘발행 − 금고 + 유입 − 유통’으로 계산하며, 세 갈래의 합은 유통량 변화와 같습니다. 유출분이 크게 음수로 나오면(원천 칸 불일치) 표시합니다.</li>
-        <li><strong>브리지 의존도</strong>(<code>etl/fetch_bridges.py</code>): 발행잔액 상위 20종의 종목 상세에서 체인별 브리지 유입분을 브리지·출발 체인별로 읽어, $1M 이상인 체인·종목만 보입니다. 응답이 커서 하루 한 번 받습니다. 금액이 음수로 기록된 항목은 합계에서 뺍니다.</li>
-        <li><strong>체인별 발행잔액</strong>(<code>etl/fetch_chain_history.py</code>): ‘발행잔액과 상환 압력’ 차트의 ‘체인’에서 전체 발행잔액 상위 10개 체인과 ‘기타 체인’을 고를 수 있습니다. 전체 시장 × 체인은 DefiLlama 의 체인별 합계를 체인마다 따로 받고, 종목 × 체인은 그 종목이 그 체인에 $100만 이상 있을 때만 받습니다. ‘기타 체인’은 합계에서 상위 체인 몫을 뺀 계산값이며, 상위 체인 중 하나라도 그날 못 받았으면 만들지 않습니다. 일별 자료라 하루(UTC) 한 번 받고, 실패하면 전날 값을 이어 씁니다. 체인을 고르면 30일 변화는 ‘상환 압력’이 아니라 <b>체인 순유출입</b>입니다 — 한 체인에서 줄어든 몫은 상환됐을 수도, 다른 체인으로 옮겨졌을 수도(브리지) 있기 때문에 상환 등급은 체인을 합친 종목 전체로만 매깁니다. 원천에서 하루만 절반 아래로 꺼졌다 돌아온 날(체인 몫 누락 의심)은 고치지 않고 차트 아래에 날 수를 적습니다.</li>
-        <li><strong>어테스테이션 경과일 등급</strong>(<code>etl/fetch_attestation.py</code>): 다음 보고서 예상일 = 기준일 + 공표 주기(월간 30일·분기 91일) + 그 발행사가 이번 보고서를 기준일 뒤 며칠 만에 냈는지(공표일을 모르면 30일, 최대 45일). 예상일보다 7일 늦으면 주의, 30일 늦으면 경보입니다. 월간 보고서는 보통 기준일 뒤 한 달쯤 지나 공표되므로(2026-08-31 기준 보고서: Circle 29일·USD1 24일·Agora 29일) 경과일만으로 재면 다음 보고서가 나올 수 없는 날에도 ‘주의’가 뜹니다. 보고서가 오래된 동안 실제로 달라진 정도는 드리프트(발행량 변화)로 따로 봅니다. 드리프트는 같은 출처끼리 잽니다 — 현재 발행량 ÷ 원천(DefiLlama)의 보고서 기준일 다음 날 값(그날 00:00 UTC 값이 전날 말 잔액에 가깝다) − 1. 보고서 발행량과 원천이 기준일에 이미 다르면(예: EURC 2026-09-30 원천 4.64억 vs 보고서 4.13억, +12.3%) 그 차이를 ‘집계 차이’로 따로 보이고, ±5% 이상이면 등급을 최소 주의로 둡니다. 차이를 드리프트에 섞으면 보고 이후 실제 증가(+4.4%)가 +17%로 부풀어 상시 경보가 뜨기 때문입니다.</li>
         <li><strong>원천 목록 변동</strong>: 직전 회차에 $200M 이상이던 종목이 원천(DefiLlama) 목록에서 통째로 사라지면 7일간 ‘발행 구조’ 아래와 주요 신호에 밝힙니다. 값은 채워 넣지 않으므로 그만큼 총 발행잔액이 줄어 보입니다(2026-10-14 USDY·USYC·Re reUSD 약 $57억이 빠진 사례).</li>
         <li><strong>원천 데이터 대조</strong>(<code>etl/supply_crosscheck.py</code>): ① 총 발행잔액을 CoinGecko ‘스테이블코인’ 분류 시가총액, DefiLlama 일별 집계 끝값과 매 회차 나란히 보여 줍니다(차이 ±10% 넘으면 주의). ② <code>etl/supply_crosscheck.json</code> 에 등록한 종목(A7A5·EURC·KRWQ·JPYSC·KRW1)은 발행사 공식 컨트랙트의 발행량(totalSupply)을 체인마다 직접 읽어 원천과 대조합니다. 토큰 가격이 $0.5 미만이고 ‘공식 ÷ 원천’ 배율이 1/가격 근처(1.5배 안)이면 원천이 개수 칸에 달러 금액을 넣은 단위 오류로 보고, 원천 체인 금액의 85% 이상을 읽은 회차에만 보정합니다 — 현재 수량은 읽은 체인은 공식 값, 주소를 모르는 체인은 같은 배율, 과거 수량도 같은 배율(증감률 유지). 감시목록 종목(원화·엔화)도 같은 규칙으로 고쳐집니다. 2026-10-15 A7A5: 원천 5.58억 개 → 공식 392.4억 개(약 $4.5억). 그 밖의 차이는 보정하지 않고 공개만 합니다 — 공식 발행량에는 발행사 보관분이 섞일 수 있습니다.</li>
-        <li><strong>비달러 페그 합산</strong>: 2026-10-15 전까지 시장 전체 시계열과 체인별 집계는 원천의 페그 통화별 값 중 달러 페그만 읽어 비달러 페그(약 $12억)가 빠져 있었습니다. 지금은 모두 더합니다.</li>
-        <li><strong>상환 대응력</strong>(어테스테이션 탭): 보고서의 준비자산을 현금화 속도로 나눕니다 — 즉시(현금·요구불예금·익일물 리포·정부 MMF), 수일 내(단기국채·기간물 리포·정기예금), 불확실(금·비트코인·주식·담보대출·기타). 분모는 보고서상 발행량이고, 급매 할인율은 적용하지 않았습니다.</li>
-        <li><strong>디페그 사건</strong>(<code>etl/depeg_events.py</code>): 발행잔액 $1억 이상·이자부 아님·시장 가격 기준 종목이 주의선(±25bp)을 넘은 첫 회차부터 돌아온 첫 회차까지를 한 사건으로 묶어 최대 편차·지속시간을 남깁니다. 이미 열린 사건은 발행잔액 $5천만 이상이면 계속 봅니다(이탈한 채 상환으로 $1억 아래로 줄거나 한 가격 출처가 잠시 비어도 끊지 않음, 2026-10-28). 48시간 넘게 관측이 끊기면 닫습니다(마지막 발행잔액이 $1억 미만이면 ‘규모 축소’, 아니면 ‘관측 중단’). 주의선 안으로 돌아왔다가 24시간 안에 같은 방향으로 다시 넘으면 새 사건으로 세지 않고 같은 사건에 잇습니다(‘일시 복귀’, 2026-12-23 — 주의선 언저리를 오가는 종목이 회차마다 사건으로 쪼개지던 문제). 닫힌 사건은 400일 동안 모두 남깁니다. 과거 기록은 저장소의 회차별 스냅숏을 지금 규칙으로 재생해 만들었습니다(가격 0·페그 1.5배 넘는 값은 자료 오류로 제외).</li>
-        <li><strong>데이터 경보 알림</strong>(<code>.github/scripts/notify_alerts.py</code>): 매 수집 회차 직전 커밋 값과 비교해 새로 생긴 경보(시스템 등급 상승, 시장 영향 종목 경보, 큰 디페그 사건 시작, 원천 이상, 새 원화·엔화 페그 종목, 총액 대조 차이, 김치프리미엄·어테스테이션 등급 상승)만 텔레그램으로 보냅니다.</li>
-        <li><strong>이번 주 요약</strong>(<code>etl/weekly_summary.py</code>): 데이터 파일만으로 최근 7일 변화를 계산해 뉴스 탭 맨 위에 두고, 보고서에 붙일 마크다운 문단을 복사할 수 있게 했습니다(2026-12-04부터 뉴스 탭을 숨겨 화면에는 보이지 않음, 계산은 계속).</li>
-        <li><strong>과거 시점 보기</strong>: 주소 끝에 <code>?at=2026-10-01</code> 처럼 날짜를 붙이거나 아래 ‘데이터’ 칸에서 날짜를 고르면, 그날(KST) 마지막 수집 커밋의 데이터 파일로 화면 전체를 다시 그립니다(GitHub 공개 API·원본 파일 사용, 실시간 갱신 꺼짐).</li>
-        <li>집중도 지수는 발행잔액 기준이며, 결제량이나 실사용자 수 기준과는 다른 그림을 줄 수 있습니다.</li>
-        <li><strong>감시목록</strong>(<code>etl/watchlist.json</code>): 원화·엔화 스테이블코인처럼 규모는 작아도 국내 논의에 직접 걸리는 종목은 발행잔액 하한과 무관하게 따로 표시합니다. 표시 규칙일 뿐이라 총 발행잔액·HHI(발행사 쏠림 지수)는 원래대로 전 종목 기준이고, 하한 미만 종목은 경보 건수·합성 위험점수에 넣지 않습니다.</li>
         <li><strong>감시목록 발행잔액 대조</strong>(<code>etl/onchain_supply.py</code>): 발행사가 공식 컨트랙트 주소를 밝힌 종목(현재 JPYC — Ethereum·Polygon·Avalanche·Kaia 같은 주소)은 매 회차 체인마다 그 컨트랙트의 totalSupply(발행된 토큰 수)를 공개 노드에서 직접 읽습니다. 발행사가 발행해 두고 아직 내보내지 않은 물량·상환받아 소각 전인 물량이 있는 보관 지갑(JPYC 는 Etherscan 라벨 ‘JPYC Issue’·‘JPYC Redeem’) 잔액을 빼서 유통량으로 봅니다. 모든 체인을 읽으면 그 합계를 발행잔액으로 쓰고 원 데이터(DefiLlama) 값은 참고로 남기며, 한 체인이라도 못 읽으면 원 데이터 기준으로 두고 대조 결과만 적습니다. 증감률은 공식값 이력(하루 한 점)으로만 계산합니다. 설정하지 않은 다른 발행사 지갑이 있으면 유통량이 실제보다 크게 잡힐 수 있습니다.</li>
-        <li><strong>뉴스 24시간</strong>: Google 뉴스 검색(스테이블코인·원화 스테이블코인·stablecoin)과 한국은행·Fed·ECB·BIS·FSB·SEC·ESMA·CoinDesk·The Block 의 공개 RSS 에서 최근 24시간 항목의 제목·출처·시각·링크만 모읍니다(<code>etl/news_feeds.json</code>). 당국·매체 전체 피드는 키워드로 거르며, 금융위원회 RSS 는 수집 서버(해외)에서 응답하지 않아 빠져 있습니다. 2026-12-04부터 뉴스 탭(이번 주 요약·오늘의 뉴스 요약·24시간 목록)은 화면에서 숨겼고, 수집은 계속합니다.</li>
-        <li><strong>국경 간 코너 자금흐름(이더리움·XRP) 중단</strong>: 국내·해외 거래소의 공개 이름표 지갑 사이 이체를 세던 지표는 내렸습니다. 이더리움은 이름표 지갑이 실제 입출금 지갑이 아니어서 0건만 잡혔고(2026-10-07), XRP는 거래소 지갑 거래가 너무 많아 조회 한도 안에서 몇 시간치만 잡혔으며 스테이블코인이 아닌 XRP 이체였습니다(2026-10-08). 국내외 자금 이동 압력은 원화 거래대금과 김치프리미엄 탭으로 봅니다.</li>
-        <li><strong>시장 영향 종목</strong>: 시스템 등급의 ‘경보’와 합성 위험점수의 페그·상환 요소는 전체 발행잔액의 1% 이상인 종목만으로 판단합니다(<code>etl/thresholds.json</code> 의 <code>systemic</code>). 규모는 시장가가 아니라 액면가로, 지금과 30일 전 발행량 중 큰 값으로 잽니다 — 붕괴 중인 큰 종목이 가격·발행량이 줄었다는 이유로 판단 대상에서 빠지지 않게 하려는 것입니다. 발행잔액이 수천만 달러인 종목 하나의 이탈이 시장 전체를 ‘경보’로 만들지 않게 하려는 것입니다. 작은 종목의 경보는 종목 경보로 그대로 보이고 시스템 등급은 ‘주의’로 올라갑니다. 1%는 EU MiCA의 ‘중요 토큰’ 규모 기준(50억 유로)이나 미국 GENIUS Act의 주(州) 감독 선택 상한(발행잔액 $100억 미만)보다 훨씬 낮게 잡은 값이며, 2022년 UST·2023년 USDC 같은 과거 시스템 사건은 모두 이 기준을 크게 넘습니다.</li>
-        <li><strong>이자부 상품 제외</strong>: 이자가 토큰 가격에 쌓이도록 설계된 상품(USYC·USDY·reUSD 등)은 $1에서 멀어지는 것이 정상이라 페그 편차를 재지 않습니다. DefiLlama 응답의 이자부 표시를 먼저 쓰고, 표시가 없는 종목은 발행사 문서로 확인해 <code>etl/yield_bearing.json</code> 에 종목 ID와 함께 적습니다(같은 심볼의 다른 종목은 그대로 잽니다).</li>
-        <li>비달러 페그 종목은 가격(USD)에 환율(Frankfurter, 중앙은행 기준환율)을 곱해 자기 통화 기준으로 편차를 잽니다. 감시목록(JPYC 등)도 CoinGecko 가격이 있으면 DefiLlama 가격과의 중간값으로 재고, 종목 개요에 출처별 편차를 함께 적습니다. $1 기준으로 재면 1엔짜리 토큰이 −9,900bp 이탈처럼 보이는 오류가 생기기 때문입니다. 가격도 환율도 없는 종목(예: 루블 페그)은 USD 환산과 총계에서 빼고 이름만 따로 밝힙니다.</li>
-      </ul>
+        <li><strong>브리지 이중 계상</strong>: 원천(DefiLlama)은 체인마다 직접 발행분·브리지 유입분·발행사 금고(미유통)분을 나눠 기록하고, 브리지로 다른 체인에 넘어간 양은 원본 체인 유통량에서 뺍니다(2026-10-16 실측: 이더리움 USDT 발행 $883억 − 금고 $23억 − 다른 체인으로 나간 약 $129억 = 유통 $731억). 그래서 원천이 추적하는 브리지는 두 번 세지 않습니다. 원천이 모르는 브리지·랩핑 토큰은 따로 종목으로 잡히거나 빠질 수 있고, 브리지 이름이 ‘출처 미상’으로 남은 항목도 있습니다.</li>
+        <li><strong>브리지 몫</strong>(<code>etl/fetch_bridges.py</code>): 발행잔액 상위 20종의 종목 상세에서 체인별 브리지 유입분을 읽어, ‘발행 구조’의 발행 체인별 칸 아래에 합계와 가장 큰 체인을 한 줄로 적습니다. 응답이 커서 하루 한 번 받고, 금액이 음수로 기록된 항목은 합계에서 뺍니다.</li>
+        <li><strong>체인별 발행잔액</strong>(<code>etl/fetch_chain_history.py</code>): ‘발행잔액과 상환 압력’ 차트의 ‘체인’에서 전체 발행잔액 상위 10개 체인과 ‘기타 체인’을 고를 수 있습니다. 전체 시장 × 체인은 DefiLlama 의 체인별 합계를 체인마다 따로 받고, 종목 × 체인은 그 종목이 그 체인에 $100만 이상 있을 때만 받습니다. ‘기타 체인’은 합계에서 상위 체인 몫을 뺀 계산값이며, 상위 체인 중 하나라도 그날 못 받았으면 만들지 않습니다. 일별 자료라 하루(UTC) 한 번 받고, 실패하면 전날 값을 이어 씁니다. 체인을 고르면 30일 변화는 ‘상환 압력’이 아니라 <b>체인 순유출입</b>입니다 — 한 체인에서 줄어든 몫은 상환됐을 수도, 다른 체인으로 옮겨졌을 수도(브리지) 있기 때문에 상환 등급은 체인을 합친 종목 전체로만 매깁니다. 원천에서 하루만 절반 아래로 꺼졌다 돌아온 날(체인 몫 누락 의심)은 고치지 않고 차트 아래에 날 수를 적습니다.</li>
+        <li><strong>체인 증감 분해</strong>(<code>etl/fetch_chain_history.py</code>): 체인을 고르면 최근 30일 유통량 변화를 발행사 직접 발행·소각(직접 발행분 변화), 발행사 금고 방출·회수(미유통분 변화의 반대), 브리지 순유입(유입분 변화 − 유출분 변화)으로 나눕니다. 유출분은 원천에 칸이 없어 ‘발행 − 금고 + 유입 − 유통’으로 계산하며, 세 갈래의 합은 유통량 변화와 같습니다. 유출분이 크게 음수로 나오면(원천 칸 불일치) 표시합니다.</li>
+        </ul>
+      </details>
+      <details class="more">
+        <summary>준비금 보고서·상환 대응력을 재는 법</summary>
+        <ul class="plain">
+        <li><strong>어테스테이션 경과일 등급</strong>(<code>etl/fetch_attestation.py</code>): 다음 보고서 예상일 = 기준일 + 공표 주기(월간 30일·분기 91일) + 그 발행사가 이번 보고서를 기준일 뒤 며칠 만에 냈는지(공표일을 모르면 30일, 최대 45일). 예상일보다 7일 늦으면 주의, 30일 늦으면 경보입니다. 월간 보고서는 보통 기준일 뒤 한 달쯤 지나 공표되므로(2026-08-31 기준 보고서: Circle 29일·USD1 24일·Agora 29일) 경과일만으로 재면 다음 보고서가 나올 수 없는 날에도 ‘주의’가 뜹니다. 보고서가 오래된 동안 실제로 달라진 정도는 드리프트(발행량 변화)로 따로 봅니다. 드리프트는 같은 출처끼리 잽니다 — 현재 발행량 ÷ 원천(DefiLlama)의 보고서 기준일 다음 날 값(그날 00:00 UTC 값이 전날 말 잔액에 가깝다) − 1. 보고서 발행량과 원천이 기준일에 이미 다르면(예: EURC 2026-09-30 원천 4.64억 vs 보고서 4.13억, +12.3%) 그 차이를 ‘집계 차이’로 따로 보이고, ±5% 이상이면 등급을 최소 주의로 둡니다. 차이를 드리프트에 섞으면 보고 이후 실제 증가(+4.4%)가 +17%로 부풀어 상시 경보가 뜨기 때문입니다.</li>
+        <li><strong>상환 대응력</strong>(준비금·규제 탭): 보고서의 준비자산을 현금화 속도로 나눕니다 — 즉시(현금·요구불예금·익일물 리포·정부 MMF), 수일 내(단기국채·기간물 리포·정기예금), 불확실(금·비트코인·주식·담보대출·기타). 분모는 보고서상 발행량이고, 급매 할인율은 적용하지 않았습니다.</li>
+        </ul>
+      </details>
+      <details class="more">
+        <summary>큰 동결을 알리는 기준</summary>
+        <ul class="plain">
+        <li><strong>대규모 동결 신호</strong>(<code>etl/fetch_freeze.py</code>·<code>etl/freeze_balance.py</code>): 발행사(테더·서클·팍소스)가 최근 7일 새로 동결한 주소의 현재 잔액을 더해 $1억 이상이면 ‘오늘의 주요 신호’에 한 줄로 띄웁니다. 2026년 9월 9일~12월 23일에 이 합계가 $1억을 넘은 것은 두 번으로, 바이낸스 해킹(10월 29일) 뒤(약 $26억)와 12월 22일부터(약 $1억 900만)입니다. 그 밖의 때는 $9,400만 이하였습니다(11월 22일~12월 2일은 자료 일부가 없어 뺌). 동결 기록에는 금액이 없어 동결된 주소의 지금 잔액을 읽어 어림하며, 토큰 1개를 1달러로 봅니다. 소각(잔액을 없애는 조치)은 신호에 넣지 않습니다. 국내 거래소와 관련된 주소인지는 이 자료로 알 수 없습니다. <span id="fz-now"></span></li>
+        </ul>
+      </details>
+      <details class="more">
+        <summary>텔레그램 경보 알림 기준</summary>
+        <ul class="plain">
+        <li><strong>데이터 경보 알림</strong>(<code>.github/scripts/notify_alerts.py</code>): 매 수집 회차 직전 커밋 값과 비교해 새로 생긴 경보(시스템 등급 상승, 시장 영향 종목 경보, 큰 디페그 사건 시작, 원천 이상, 새 원화·엔화 페그 종목, 총액 대조 차이, 김치프리미엄·어테스테이션 등급 상승)만 텔레그램으로 보냅니다.</li>
+        </ul>
+      </details>
     </div>
     <div class="panel">
       <h3>데이터</h3>
       <p class="plain-p">DefiLlama 공개 엔드포인트를 2시간마다(37분) 수집하도록 예약해 두었습니다. GitHub Actions 예약 실행은 혼잡하면 늦어지거나 건너뛰어(정각에 예약했던 2026년 9월 말~10월 초에는 실제로 하루 3~6회, 대개 5시간 안팎 간격으로만 돌았습니다) 화면 위 기준시각이 몇 시간 전일 수 있습니다. 원본 API는 무인증 공개 데이터입니다.</p>
-      <p class="plain-p"><label for="past-date">과거 시점 보기</label> — 그날(KST) 마지막 수집분으로 화면 전체를 다시 그립니다(2026-08-09 이후): <input type="date" id="past-date" min="2026-08-09"> <button type="button" class="chip" id="past-go">보기</button></p>
+      <p class="plain-p"><label for="past-date">과거 시점 보기</label> — 그날(KST) 마지막 수집분으로 화면 전체를 다시 그립니다(2026-08-09 이후, 주소 끝에 <code>?at=2026-10-01</code> 처럼 붙여도 됩니다): <input type="date" id="past-date" min="2026-08-09"> <button type="button" class="chip" id="past-go">보기</button></p>
       <p class="plain-p">이 사이트는 개인이 공개 데이터만으로 만든 참고 자료이며, 어떠한 기관의 공식 견해도 아닙니다. 투자 판단의 근거로 쓰기에 적합하지 않습니다.</p>
     </div>
   </div>
@@ -918,12 +602,41 @@
       <div><dt>동결·소각</dt><dd>발행사가 특정 지갑의 토큰을 못 움직이게 막는 것(동결)과, 그 잔액을 아예 없애는 것(소각).</dd></div>
       <div><dt>김치프리미엄</dt><dd>국내 거래소 가격이 해외보다 비싼 비율. 클수록 해외에서 사서 국내로 들여올 유인(재정거래)이 큽니다.</dd></div>
       <div><dt>프리미엄 스프레드</dt><dd>BTC 프리미엄에서 USDT 프리미엄을 뺀 값(%p). 원화로 산 테더를 기준으로 잰 BTC 프리미엄에 가까워, 테더를 들여와 코인을 파는 재정거래의 실제 마진을 보여 줍니다.</dd></div>
-      <div><dt>원화 거래대금</dt><dd>국내 거래소에서 원화로 USDT·USDC 를 사고판 금액. 원화와 달러 스테이블코인 사이 전환 규모의 지표이며, 해외 송금액(순유출)과는 다릅니다.</dd></div>
+      <div><dt>원화 거래대금</dt><dd>국내 거래소에서 원화로 스테이블코인을 사고판 금액(종목별 현황의 ‘국내 거래소’ 칸, 최근 24시간). 원화와 달러 스테이블코인 사이 전환 규모의 지표이며, 해외 송금액(순유출)과는 다릅니다.</dd></div>
       <div><dt>어테스테이션</dt><dd>회계법인이 “이 시점에 준비금이 이만큼 있다”고 확인해 주는 보고서. 기준일이 오래될수록 지금 상태와 멀어집니다.</dd></div>
       <div><dt>거래지원</dt><dd>거래소가 그 종목의 매매를 열어 둔 상태(상장). ‘원화(KRW) 마켓’은 원화로, ‘BTC·USDT 마켓’은 비트코인·테더로 사고파는 시장입니다. 투자유의종목은 거래소가 위험을 경고해 거래지원 종료를 검토하는 종목입니다.</dd></div>
       <div><dt>감시목록</dt><dd>규모가 작아도 국내 논의에 중요해 항상 따로 보여 주는 종목(원화·엔화 스테이블코인 등).</dd></div>
     </dl>
   </div>
+</section>
+
+<section class="wrap block" id="xc-sec" aria-labelledby="h-xc" hidden>
+  <div class="block-head">
+    <h2 id="h-xc">원천 데이터 대조</h2>
+    <p class="lead-stat" id="lead-xc" hidden></p>
+    <p>이 사이트의 발행잔액은 대부분 DefiLlama 한 곳에서 옵니다. 한 출처에만 기대지 않도록 총액은 다른 집계(CoinGecko)와, 단위 오류가 의심되는 종목은 발행사 공식 컨트랙트에 기록된 발행량(totalSupply)과 매 회차 맞춰 봅니다.</p>
+  </div>
+  <div class="panel" id="xc-total-wrap" hidden>
+    <h3>총 발행잔액 — 다른 집계와 비교</h3>
+    <ul class="plain" id="xc-total"></ul>
+  </div>
+  <details class="more" id="xc-tbl-wrap" hidden>
+    <summary>종목별 공식 컨트랙트 대조표</summary>
+  <div class="tablewrap">
+    <table id="xc-tbl" data-tipify>
+      <thead><tr>
+        <th scope="col">종목</th><th scope="col">판정</th>
+        <th scope="col" class="num"><abbr title="발행사 공식 컨트랙트의 totalSupply 를 체인마다 직접 읽어 더한 값(토큰 개수). 발행사가 보관 중인 미유통분이 섞여 있을 수 있습니다.">공식 발행량</abbr></th>
+        <th scope="col" class="num"><abbr title="같은 체인들에 대해 원천(DefiLlama)이 적은 토큰 개수">원천(같은 체인)</abbr></th>
+        <th scope="col" class="num"><abbr title="공식 발행량 ÷ 원천. 1이면 일치. 토큰 1개 가격(달러)의 역수와 같으면 원천이 '개수' 칸에 '달러 금액'을 넣었다는 뜻입니다.">배율</abbr></th>
+        <th scope="col" class="num"><abbr title="공식 컨트랙트를 읽은 체인이 원천 기준 그 종목 발행량의 몇 %를 차지하는가. 98% 이상일 때만 보정합니다.">읽은 범위</abbr></th>
+        <th scope="col">체인별</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  </details>
+  <p class="foot" id="xc-note"></p>
 </section>
 
 </div>

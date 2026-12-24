@@ -81,10 +81,7 @@ a{color:var(--petrol)}
 .verdict-label{font-size:1.15rem;font-weight:600;margin:0;letter-spacing:-.02em}
 .verdict-note{margin:.15rem 0 0;font-size:.8rem;color:var(--mid)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
-.statuswrap .figs{grid-template-columns:repeat(5,1fr)}
-@media (max-width:900px){
-  .statuswrap .figs{grid-template-columns:repeat(3,1fr)}
-}
+.statuswrap .figs{grid-template-columns:repeat(3,1fr)}
 @media (max-width:560px){
   .statuswrap .figs{grid-template-columns:repeat(2,1fr)}
 }
@@ -95,7 +92,7 @@ a{color:var(--petrol)}
 .fig-s{margin:.35rem 0 0;font-size:.72rem;color:var(--dim)}
 abbr{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
 
-/* 상단 KPI 카드만 DefiLlama 풍으로. .fig/.figs 는 동결·프리미엄·코너흐름 탭이
+/* 상단 KPI 카드만 DefiLlama 풍으로. .fig/.figs 는 프리미엄 절이
    같이 쓰므로 반드시 .statuswrap 안쪽으로 한정한다 — 여기서 범위를 넓히면
    그 탭들의 수치 블록까지 같이 커진다. */
 .statuswrap .status{
@@ -145,26 +142,8 @@ abbr{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
   font-size:clamp(1.15rem,3vw,1.5rem);font-weight:600;letter-spacing:-.03em;margin:0 0 .5rem;
   display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
 }
-.live-badge{
-  display:inline-flex;align-items:center;gap:.35rem;font-family:var(--mono);
-  font-size:.62rem;letter-spacing:.08em;color:var(--sound);border:1px solid var(--sound);
-  padding:.15rem .5rem;border-radius:1rem;vertical-align:middle;
-}
-.live-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);display:inline-block}
-.live-dot.live-on{background:var(--sound);animation:live-pulse 1.6s ease-in-out infinite}
-@keyframes live-pulse{
-  0%,100%{box-shadow:0 0 0 0 rgba(44,102,80,.5)}
-  50%{box-shadow:0 0 0 4px rgba(44,102,80,0)}
-}
-/* 갱신 상태는 안내 문단과 성격이 다른 정보다. 문단 끝에 인라인으로 붙어 있으면
-   "…나타나는 경우가 많습니다. 정적 값 · 기준시각 …" 처럼 한 문장으로 이어 읽혀서
-   산만하다. 블록으로 떼어내고 위 여백을 줘 한 줄로 분리한다.
-   (.block-head p 의 margin:0 을 이기려면 ID 선택자여야 한다.) */
-#pm-updated{
-  display:block;font-family:var(--mono);font-size:.72rem;letter-spacing:.01em;
-  color:var(--dim);margin:.65rem 0 0;
-}
-@media (prefers-reduced-motion:reduce){.live-dot.live-on{animation:none}}
+/* 기준시각·환율은 안내 문단과 성격이 다른 정보라 한 줄로 떼어 둔다. */
+.block-head .pm-basis{font-family:var(--mono);font-size:.72rem;letter-spacing:.01em;color:var(--dim);margin:.65rem 0 0}
 .block-head p{margin:0;color:var(--mid);font-size:.9rem}
 .foot{font-size:.75rem;color:var(--dim);margin:1rem 0 0}
 
@@ -422,35 +401,8 @@ tbody tr:hover{background:#fff}
 .pill.is-sound,.pill.is-watch,.pill.is-breach,.pill.is-unknown{background:transparent}
 
 .chart-wide{grid-column:1/-1}
-.prem-figs{grid-template-columns:1.3fr 1fr 1fr 1fr}
+.prem-figs{grid-template-columns:repeat(4,1fr)}
 
-/* ── 동결 조치 ────────────────────────────────────────── */
-.fz-figs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);
-  border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:2rem}
-.fz-figs .fig{border-left:1px solid var(--rule-soft)}
-.fz-figs .fig:first-child{border-left:0}
-.fz-head{align-items:end;margin-bottom:.2rem}
-.fz-axis{position:relative;height:1.15rem}
-.fz-axis span{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap}
-.fz-axis span:first-child{transform:none}
-.fz-axis span:last-child{transform:translateX(-100%)}
-.fz-axis span.mid{transform:translateX(-50%)}
-.fz-lane{position:relative;height:30px}
-.fz-lane::before{content:"";position:absolute;inset-inline:0;top:50%;height:1px;background:var(--rule)}
-.fz-tick{position:absolute;top:50%;width:3px;height:11px;transform:translate(-50%,-50%);
-  background:var(--petrol);opacity:.62}
-.fz-tick.seize{background:var(--breach);opacity:1;width:4px;height:15px}
-.fz-cols{grid-template-columns:1.7fr 1fr;margin-top:2rem}
-.fz-cols3{grid-template-columns:1fr 1fr;margin-bottom:2rem}
-.fz-recent{padding:1.3rem 0 0}
-.fz-recent h3{padding-inline:1.3rem}
-.tw-inner{border:0;border-top:1px solid var(--rule);max-height:340px;overflow-y:auto}
-.tw-inner table{min-width:520px;font-size:.8rem}
-.tw-inner th,.tw-inner td{padding:.5rem .8rem}
-.fz-addr{font-family:var(--mono);font-size:.74rem;color:var(--mid)}
-.kind-freeze{color:var(--petrol)}
-.kind-seize{color:var(--breach)}
-.kind-unfreeze{color:var(--dim)}
 
 /* ── footer ───────────────────────────────────────────── */
 .foot-bar{margin-top:clamp(2rem,5vw,3.5rem)}
@@ -467,11 +419,6 @@ tbody tr:hover{background:#fff}
   .fig:nth-child(n+3){border-top:1px solid var(--rule-soft)}
   .cols{grid-template-columns:1fr}
   .panel+.panel{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:1.6rem;margin-top:1.6rem}
-  .fz-cols{grid-template-columns:1fr}
-  .fz-cols3{grid-template-columns:1fr}
-  .fz-figs{grid-template-columns:1fr 1fr}
-  .fz-figs .fig:nth-child(3){border-left:0}
-  .fz-figs .fig:nth-child(n+3){border-top:1px solid var(--rule-soft)}
   .charts{grid-template-columns:1fr}
   .tab-btn{padding:.8rem .85rem;font-size:.72rem}
   .chart+.chart{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:1.1rem;margin-top:.6rem}
@@ -532,7 +479,7 @@ html[data-theme="dark"] .bar-tag{color:#7aa7c4}
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff;font-size:11px}
-  .skip,.band,.live-badge,.asset-pop,.chart-tools,.ch-tip,.tcard-actions{display:none}
+  .skip,.band,.asset-pop,.chart-tools,.ch-tip,.tcard-actions{display:none}
   .tcard,.statuswrap .status{box-shadow:none}
   .sym-btn{border-bottom:0;color:var(--ink)}
   .masthead{background:#fff;color:var(--ink);border-bottom:2px solid var(--ink)}
@@ -541,8 +488,7 @@ html[data-theme="dark"] .bar-tag{color:#7aa7c4}
   .stamp dt{color:var(--mid)}
   .stamp dd{color:var(--ink)}
   a{color:var(--ink);text-decoration:underline}
-  .status,.block,.charts,.cols,.fz-figs,.tablewrap,figure,table,.gauge{break-inside:avoid}
-  .tw-inner{max-height:none;overflow:visible}
+  .status,.block,.charts,.cols,.tablewrap,figure,table,.gauge{break-inside:avoid}
   .grow:hover,tbody tr:hover{background:transparent}
 }
 
@@ -586,8 +532,6 @@ html[data-theme="dark"] .tab-btn[aria-selected="true"]{color:var(--ink);border-b
 html[data-theme="dark"] a{color:var(--petrol)}
 html[data-theme="dark"] .theme-btn{color:#8B949E;border-color:#30363D}
 html[data-theme="dark"] .theme-btn:hover{color:#E6EDF3;border-color:#6E7681}
-
-.prem-figs-2{margin-top:.5rem}
 
 /* ═══════════════════════════════════════════════════════════
    Design polish — supervisory dashboard refinements
@@ -737,7 +681,7 @@ thead th{
 }
 .bar-f{border-radius:2px;transition:width .6s cubic-bezier(.2,.75,.25,1)}
 
-/* 프리미엄 2단 그리드 */
+/* 프리미엄 수치 카드 */
 .prem-figs{
   background:var(--card);
   border:1px solid var(--rule);
@@ -747,15 +691,6 @@ thead th{
 }
 .prem-figs .fig{border-left:1px solid var(--rule-soft)}
 .prem-figs .fig:first-child{border-left:0}
-.prem-figs-2{
-  margin-top:0;
-  border-radius:12px;
-  background:var(--card);
-  border:1px solid var(--rule);
-  overflow:hidden;
-}
-.prem-figs-2 .fig{border-left:1px solid var(--rule-soft)}
-.prem-figs-2 .fig:first-child{border-left:0}
 
 /* 차트 wide 여백 */
 .chart-wide{
@@ -792,11 +727,9 @@ thead th{
 @media (max-width:960px){
   .statuswrap .status{border-radius:12px}
   .statuswrap .verdict{border-radius:12px 12px 0 0}
-  .prem-figs,.prem-figs-2{grid-template-columns:1fr 1fr}
-  .prem-figs .fig:nth-child(3),
-  .prem-figs-2 .fig:nth-child(3){border-left:0}
-  .prem-figs .fig:nth-child(n+3),
-  .prem-figs-2 .fig:nth-child(n+3){border-top:1px solid var(--rule-soft)}
+  .prem-figs{grid-template-columns:1fr 1fr}
+  .prem-figs .fig:nth-child(3){border-left:0}
+  .prem-figs .fig:nth-child(n+3){border-top:1px solid var(--rule-soft)}
 }
 @media (max-width:560px){
   .statuswrap{padding-block:1.1rem}
@@ -835,7 +768,6 @@ html[data-theme="dark"] .foot-bar{background:#010409;border-color:var(--rule)}
 html[data-theme="dark"] .foot-bar p{color:#8B949E}
 html[data-theme="dark"] .foot-bar a{color:#8B949E}
 html[data-theme="dark"] .prem-figs,
-html[data-theme="dark"] .prem-figs-2,
 html[data-theme="dark"] .chart-wide{background:var(--card);border-color:var(--rule)}
 html[data-theme="dark"] .tcard,
 html[data-theme="dark"] .statuswrap .status,
@@ -844,7 +776,6 @@ html[data-theme="dark"] .asset-pop{
 }
 html[data-theme="dark"] thead th{background:var(--card)}
 html[data-theme="dark"] .bar-t{background:color-mix(in srgb, #fff 8%, transparent)}
-html[data-theme="dark"] .fz-figs{background:var(--card);border-color:var(--rule)}
 
 /* print: 테마 버튼 숨김 */
 @media print{
@@ -863,7 +794,7 @@ html[data-theme="dark"] .fz-figs{background:var(--card);border-color:var(--rule)
 /* ── 최소 글자 크기 ───────────────────────────────────── */
 .fig-tag{font-size:.7rem}
 .statuswrap .fig-k{font-size:.7rem}
-.live-badge,.watch-tag,.bar-tag,.gcur{font-size:.7rem}
+.watch-tag,.bar-tag,.gcur{font-size:.7rem}
 .ghead{font-size:.7rem}
 @media (max-width:620px){ .ghead{font-size:.66rem} }
 
@@ -913,15 +844,11 @@ html[data-theme="dark"] .fz-figs{background:var(--card);border-color:var(--rule)
   .panel+.panel{border-top:1px solid var(--rule);padding-top:1.15rem;margin-top:0}
 }
 /* 표를 품은 패널은 표가 카드 끝까지 닿게 한다 */
-.panel.fz-recent{padding:1.15rem 0 0;overflow:hidden}
-.panel.fz-recent h3{padding-inline:1.3rem}
-.panel .tw-inner{border-top:1px solid var(--rule)}
 
-/* 수치 블록(동결·코너흐름 탭)도 프리미엄 탭과 같은 카드로 */
-.block > .figs,.fz-figs{
+/* 수치 블록을 카드로 */
+.block > .figs{
   background:var(--card);border:1px solid var(--rule);border-radius:12px;overflow:hidden;
 }
-.fz-figs{border-top:1px solid var(--rule)}
 .block > .figs{margin-bottom:1.25rem}
 .block > .figs .fig{border-left:1px solid var(--rule-soft)}
 .block > .figs .fig:first-child{border-left:0}
@@ -1118,10 +1045,6 @@ html[data-theme="dark"] .range-btn[aria-pressed="true"]{background:var(--rule)}
 .att-note{white-space:normal;font-size:.7rem;line-height:1.4}
 #attest-tbl td:first-child{white-space:normal;min-width:13rem;max-width:19rem}
 #attest-tbl td{vertical-align:middle}
-.attest-gaps{margin-top:1.4rem}
-.attest-gaps-list{list-style:none;margin:0;padding:0}
-.attest-gaps-list li{display:flex;gap:.7rem;align-items:baseline;padding:.55rem 0;border-top:1px solid var(--rule-soft);font-size:.84rem;line-height:1.5}
-.attest-gaps-list li:first-child{border-top:0}
 .att-gap-k{flex:none;font-size:.72rem;border:1px solid currentColor;padding:0 .35rem;color:var(--mid);white-space:nowrap}
 .gap--pending{color:var(--watch)}
 
@@ -1189,12 +1112,6 @@ html[data-theme="dark"] .ex:not(.ex--empty),html[data-theme="dark"] .ex-img{back
 /* 김치프리미엄 카드: 발행 현황 카드(.tcard)와 같은 구성 */
 .pm-card{margin-top:1.4rem}
 
-/* 원화 거래대금 카드 */
-.kv-card{margin-top:1.4rem}
-.kv-cols{grid-template-columns:1fr 1fr;margin-top:1.4rem}
-.kv-facts li{line-height:1.6;margin-bottom:.55rem;font-size:.85rem}
-.kv-facts b{color:var(--ink)}
-@media (max-width:760px){ .kv-cols{grid-template-columns:1fr} }
 
 /* ── 최근 24시간 뉴스 ─────────────────────────────── */
 .news-list{list-style:none;margin:.6rem 0 0;padding:0;border-top:1px solid var(--rule)}
@@ -1222,19 +1139,7 @@ html[data-theme="dark"] .ex:not(.ex--empty),html[data-theme="dark"] .ex-img{back
 .dg-none{color:var(--mid);font-size:.88rem;margin:.2rem 0 0}
 .dg-link{margin-top:1rem;font-size:.88rem;color:var(--mid);line-height:1.6}
 
-/* ── 동결 조치: 체인별 표 ─────────────────────────── */
-.fz-chain-panel{margin-top:1.2rem}
 
-/* 동결 — 집중 조치일 */
-.fz-spike-panel{margin-top:1.2rem}
-/* 동결 — 아직 묶여 있는 금액(동결 주소 현재 잔액) */
-.fz-bal-panel{margin:0 0 1.6rem}
-.fz-bal-sub{font-size:.86rem;font-weight:600;margin:1rem 0 .3rem}
-.fz-bal-v{font-weight:600}
-.fz-spike-lead{color:var(--mid);font-size:.86rem;margin:.2rem 0 .8rem;max-width:62rem}
-.fz-tick.spike{width:5px;height:22px;opacity:1}
-.fz-guide li{margin-bottom:.55rem}
-.fz-guide strong{font-weight:600}
 
 /* 설명 말풍선(title 대체) */
 #tip{position:fixed;z-index:60;max-width:min(340px,calc(100vw - 16px));padding:.55rem .7rem;
@@ -1292,13 +1197,6 @@ html[data-theme="dark"]{--r-cash:#7FB2D6;--r-tbill:#5B95C4;--r-repo:#3E6E99;--r-
   padding:0 .25rem;margin-left:.35rem;line-height:1.4;white-space:nowrap}
 
 /* 온체인 이체 건수 — 일별 추이 미니 그래프 */
-.otx-spark{width:120px;height:24px;display:block}
-.otx-spark polyline{fill:none;stroke:var(--accent);stroke-width:1.4;vector-effect:non-scaling-stroke}
-.otx-src{display:inline-block;margin-left:.4rem;font-size:.62rem;font-family:var(--sans);color:var(--dim);
-  border:1px solid var(--rule);border-radius:3px;padding:0 .25rem;line-height:1.4;vertical-align:middle;cursor:help}
-.otx-src.t-watch{color:var(--watch);border-color:currentColor}
-.otx-limits{margin-top:1rem}
-.otx-limits li{margin-bottom:.35rem}
 
 
 /* 원천 데이터 대조 */
@@ -1358,7 +1256,6 @@ html[data-theme="dark"] .dc-tag.dc-k-ai{color:#e0b46a;border-color:#6e5426}
 html[data-theme="dark"] .dc a,html[data-theme="dark"] .dc-link{color:#8fb8dd}
 
 /* 출처 소개(방법론 탭·안내 페이지 공용) */
-.src-dir-wrap{margin-bottom:1.6rem}
 .src-g{margin:1.1rem 0 .5rem;font-size:13px;color:var(--mid)}
 .src-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .src-card{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;background:var(--card);font-size:13px;line-height:1.55;scroll-margin-top:72px}
@@ -1392,21 +1289,7 @@ html[data-theme="dark"] .src-card a{color:#8fb8dd}
   .cf-row{grid-template-columns:1fr 6.8em;row-gap:2px}
   .cf-row .cf-bar{grid-column:1 / -1;grid-row:2}
 }
-/* 브리지 의존도 */
-.att-sub-i{font-size:.72rem;color:var(--mid);font-family:var(--mono)}
-.br-more{margin-top:1rem}
-.br-more summary{cursor:pointer;font-size:13.5px;color:var(--accent);margin-bottom:.5rem}
-#br-chain-tbl td,#br-tbl td{vertical-align:top}
 .cf-nw{white-space:nowrap}
-.br-rest td{color:var(--mid)}
-/* 감시목록 종목 원화마켓 거래(2026-10-26) */
-.kvw-panel{margin-top:1.4rem}
-.kvw-intro{margin:.2rem 0 .8rem;color:var(--mid);font-size:.85rem;line-height:1.6}
-.kvw-asset+.kvw-asset{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--rule-soft)}
-.kvw-lead{margin:0 0 .6rem;font-size:.9rem;line-height:1.65}
-.kvw-lead b{color:var(--ink)}
-.kvw-tbl{width:100%;margin-top:.6rem;font-size:.84rem}
-.kvw-tbl{min-width:0}
 
 /* ── 2026-12-13 UI 정리 ───────────────────────────────── */
 /* 주요 신호 "보기"로 내려온 표 행을 잠깐 표시 */
@@ -1434,48 +1317,12 @@ html[data-theme="dark"] .src-card a{color:#8fb8dd}
 /* 여러 줄로 접힌 꼬리표가 알약 모양(반지름 999px) 그대로면 큰 타원이 되어 글자 양끝이 테두리에 걸린다(2026-12-16 어테스테이션 카드). 공표 주기 꼬리표는 모서리만 살짝 둥근 상자로 */
 .dc-tag.dc-cad{border-radius:6px;line-height:1.55;padding:1px 8px}
 
-/* ── 거래소 입출금·출금 수수료(2026-12-14) ─────────────────── */
-.wl-halts{padding:1rem 0 .6rem;margin-bottom:1.2rem}
-.wl-halts h3 .unit{margin-left:.3rem}
-.wl-halts-list{list-style:none;margin:0;padding:0}
-.wl-h{display:flex;flex-wrap:wrap;gap:.35rem .7rem;align-items:baseline;padding:.45rem 0;border-top:1px solid var(--rule-soft);font-size:.85rem}
-.wl-h:first-child{border-top:0}
-.wl-h-k{flex:none;font-size:.72rem;border:1px solid currentColor;padding:0 .35rem;color:var(--breach)}
-.wl-h-t b{color:var(--ink)}
-.wl-net{font-family:var(--mono);font-size:.76rem;color:var(--mid)}
-.wl-h-d{color:var(--dim);font-size:.78rem}
-.wl-h--none{color:var(--mid)}
-.wl-table{min-width:720px}
-.wl-table td,.wl-table th{vertical-align:top}
-.wl-th-in{display:flex;gap:.5rem;align-items:center;text-transform:none;letter-spacing:0}
-.wl-th-in > span:last-child{display:flex;flex-direction:column;line-height:1.25}
-.wl-th-in b{font-family:var(--sans);font-size:.8rem;color:var(--ink);font-weight:600}
-.wl-th-in small{font-size:.66rem;color:var(--dim)}
-.wl-th.is-off .ex{opacity:.45;filter:grayscale(1)}
-.wl-cell{display:flex;flex-direction:column;gap:.18rem;outline-offset:2px}
-.wl-st{display:flex;gap:.25rem}
-.wl-d{
-  display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:4px;
-  font:600 .68rem/1 var(--sans);font-style:normal;border:1px solid currentColor;
-}
-.wl-d.is-open{color:var(--sound);background:color-mix(in srgb, var(--sound) 10%, transparent)}
-.wl-d.is-closed{color:#fff;background:var(--breach);border-color:var(--breach)}
-.wl-d.is-part{color:var(--watch);background:repeating-linear-gradient(135deg,color-mix(in srgb, var(--watch) 22%, transparent) 0 3px,transparent 3px 6px)}
-.wl-d.is-unk{color:var(--dim);border-style:dashed}
-.wl-legend .wl-d{width:1.15rem;height:1.15rem;font-size:.62rem;vertical-align:-.15rem}
-.wl-fee{font-family:var(--mono);font-size:.78rem;color:var(--ink)}
-.wl-fee small{font-size:.64rem;color:var(--dim);margin-left:.25rem}
-.wl-krw{color:var(--mid);font-size:.72rem}
-.wl-min{font-family:var(--mono);font-size:.7rem;color:var(--dim)}
-.wl-c.is-bad{background:color-mix(in srgb, var(--breach) 5%, transparent)}
-.wl-c.is-stale{opacity:.5}
-.wl-none{color:var(--rule)}
-.wl-na{font-size:.72rem;color:var(--dim)}
-.wl-ev--closed .kr-ev-k{color:var(--breach)}
-.wl-ev--open .kr-ev-k{color:var(--sound)}
-.wl-events{margin-top:1rem}
-@media (max-width:760px){
-  .wl-th-in{flex-direction:column;align-items:flex-start;gap:.3rem}
-  .wl-table th,.wl-table td{padding:.5rem .55rem}
-}
-.wl-nc{margin:0 0 .5rem}
+/* 접어 두는 보조 자료(2026-12-24 구조조정) */
+.more{margin-top:.9rem}
+.more > summary{cursor:pointer;font-size:.86rem;font-weight:600;color:var(--accent);padding:.35rem 0}
+.more[open] > summary{margin-bottom:.6rem}
+.more > summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel > .more:first-child{margin-top:0}
+html[data-theme="dark"] .more > summary{color:#8fb8dd}
+@media print{ .more > summary{list-style:none} }
+.method code{overflow-wrap:anywhere} /* 좁은 칸에서 파일 경로가 칸 밖으로 나가지 않게 */

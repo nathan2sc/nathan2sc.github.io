@@ -1,8 +1,7 @@
 /* 데이터 안내 카드 (2026-10-16).
- * meta/datacards.json 한 파일을 읽어 세 곳에 그린다.
+ * meta/datacards.json 한 파일을 읽어 두 곳에 그린다.
  *   1) 대시보드 각 항목 오른쪽 카드(넓은 화면) + 제목 아래 'ⓘ 데이터 출처·한계' 링크(좁은 화면)
- *   2) 방법론 탭의 '데이터 출처 소개'(#src-dir)
- *   3) 별도 페이지 guide.html(#guide-root) — 모든 카드와 출처를 한곳에
+ *   2) 별도 페이지 guide.html(#guide-root) — 모든 카드와 출처를 한곳에
  * 카드 내용을 바꿀 때는 JSON 만 고치면 된다. 이 파일은 app.js 와 독립적으로 돈다.
  */
 (function () {
@@ -58,7 +57,7 @@
       <p class="dc-chk">확인 ${esc(s.checked || "—")}${ref ? ` · <a href="${esc(ref)}" rel="noopener" target="_blank">근거</a>` : ""}</p>`;
   }
 
-  function sourceGrid(data, idPrefix) {
+  function sourceGrid(data) {
     const groups = [];
     data.sources.forEach((s) => {
       let g = groups.find((x) => x.name === s.group);
@@ -67,7 +66,7 @@
     });
     return groups.map((g) => `<h4 class="src-g">${esc(g.name)}</h4>
       <div class="src-grid">${g.items.map((s) =>
-        `<article class="src-card" id="${idPrefix}${esc(s.id)}"><h5>${esc(s.name)}</h5>${sourceBody(s)}</article>`).join("")}</div>`).join("");
+        `<article class="src-card" id="s-${esc(s.id)}"><h5>${esc(s.name)}</h5>${sourceBody(s)}</article>`).join("")}</div>`).join("");
   }
 
   // 1) 대시보드 각 항목
@@ -90,7 +89,7 @@
     });
   }
 
-  // 3) 별도 안내 페이지
+  // 2) 별도 안내 페이지
   function renderGuide(root, data, byId) {
     const tabs = [];
     data.cards.forEach((c) => {
@@ -109,7 +108,7 @@
       ${tabs.map((t) => `<section class="g-sec"><h2>${esc(t.name)}</h2>
         ${t.items.map((c) => `<article class="dc dc-page" id="c-${esc(c.id)}"><h3>${esc(c.title)}</h3>${cardBody(c, byId, data.kinds, "")}</article>`).join("")}
       </section>`).join("")}
-      <section class="g-sec" id="sources"><h2>데이터 출처 소개</h2>${sourceGrid(data, "s-")}</section>`;
+      <section class="g-sec" id="sources"><h2>데이터 출처 소개</h2>${sourceGrid(data)}</section>`;
     // 렌더 뒤에 주소의 #항목으로 다시 이동(처음 로드 시 대상이 아직 없었으므로)
     if (location.hash) {
       const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -140,8 +139,6 @@
     const guide = document.getElementById("guide-root");
     if (guide) { renderGuide(guide, data, byId); return; }
     attachToSections(data, byId);
-    const dir = document.getElementById("src-dir");
-    if (dir) dir.innerHTML = sourceGrid(data, "m-s-");
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
