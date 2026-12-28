@@ -1629,7 +1629,7 @@
     }
     if (a.price_stale_h != null)
       lines.push(a.price == null && a.circulating
-        ? `· CoinGecko 가격($${(a.mcap_usd / a.circulating).toPrecision(4)})은 ${Math.round(a.price_stale_h).toLocaleString("en-US")}시간 전 마지막 시세라 페그 편차에 쓰지 않음(거래가 끊겼을 수 있음 — 발행잔액 금액만 이 값으로 계상)`
+        ? `· CoinGecko 가격($${(a.price_capped_from != null ? a.price_capped_from : a.mcap_usd / a.circulating).toPrecision(4)})은 ${Math.round(a.price_stale_h).toLocaleString("en-US")}시간 전 마지막 시세라 페그 편차에 쓰지 않음(거래가 끊겼을 수 있음 — 발행잔액 금액은 ${a.price_capped_from != null ? "액면까지만 계상" : "이 값으로 계상"})`
         : `· CoinGecko 가격은 ${Math.round(a.price_stale_h).toLocaleString("en-US")}시간 전 마지막 시세라 교차 확인에 쓰지 않음`);
     if (a.grade === "breach" && t.systemic_share_pct != null) {
       const sysA = a.systemic != null ? a.systemic : a.share >= t.systemic_share_pct;
@@ -2803,6 +2803,15 @@
       const names = (fv.top || []).slice(0, 3).map((x) => x.symbol).join(", ");
       fvEl.textContent = `시장 가격이 없어 액면 $1로 계상한 종목 ${fv.count}종($${usd(fv.usd)}, 총액의 ${fv.share_pct.toFixed(2)}%): ${names}${fv.count > 3 ? " 등" : ""}. 실제 가치는 이보다 작을 수 있습니다.`;
       fvEl.hidden = false;
+    }
+    // 해킹으로 찍힌 것이 확인돼 총액에서 뺀 발행량(etl/supply_exclusions.json) — 뺐다는 사실을 밝힌다.
+    const ex = (snap.supply_excluded && snap.supply_excluded.items) || [], exEl = $("#mech-excluded");
+    if (exEl && ex.length) {
+      exEl.textContent = "총액에서 뺀 발행량: " + ex.map((x) =>
+        `${x.symbol} ${Math.round(x.circulating).toLocaleString("en-US")}개`).join(", ")
+        + ". 해킹으로 담보 없이 찍힌 물량이라 발행잔액과 비중에 넣지 않습니다(출처 확인).";
+      exEl.title = ex.map((x) => `${x.symbol}: ${x.reason || ""}`).join("\n");
+      exEl.hidden = false;
     }
     const dr = snap.source_dropped, drEl = $("#mech-dropped");
     if (drEl && dr && (dr.items || []).length) {
